@@ -1,0 +1,39 @@
+name: app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Pruebas de base de datos
+        run: cd db-tests && npm ci && node --test --test-concurrency=2
+      - name: Compilar la aplicación
+        working-directory: app
+        run: |
+          npm ci
+          npm test
+          npm run modelo
+          npx tsc -b
+          npx vite build -c vite.gestion.config.ts
+          npx vite build --outDir dist-gestion/pizarras
+          rm -r dist-gestion/pizarras/modelos || true
+          cp dist-gestion/gestion.html dist-gestion/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: app/dist-gestion }
+      - id: pages
+        uses: actions/deploy-pages@v4
