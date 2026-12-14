@@ -115,3 +115,17 @@ button.boton-enlace{border:0;font:inherit;font-weight:600;cursor:pointer}
 .dos3{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;align-items:stretch}
 .dos3>button{width:100%!important;margin:0;padding:12px 2px!important;font-size:15px!important;white-space:nowrap}
 @media print{.modo-pista{display:none}}
+/* Calendario */
+.nav-cal{display:flex;gap:8px;align-items:center;margin:8px 0}.nav-cal b{flex:1;text-align:center}
+.calendario button:not(.celda){border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 12px;font:inherit;min-height:40px}
+.calendario button.on,.calendario .rapida button.primario{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.mes .dow{text-align:center;font-size:12px;color:var(--muted)}
+.celda{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:62px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.celda .num{font-size:12.5px}.celda.fuera{opacity:.45}.celda.esta{background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.celda.es-hoy .num{font-weight:700;color:var(--accent)}.celda.elegido{outline:2px solid var(--accent);outline-offset:-2px}
+.chip{display:block;font-size:11px;line-height:1.35;border-radius:4px;padding:0 3px;white-space:nowrap;overflow:hidden;color:#fff;background:var(--tipo,#66707a)}.mas{font-size:11px;color:var(--muted)}
+.ev-entrenamiento{--tipo:#1d6fb8}.ev-partido{--tipo:#b23a48}.ev-concentracion{--tipo:#6b4ba3}.ev-campeonato{--tipo:#9a6400}.ev-viaje{--tipo:#0f7b6c}
+li.ev{border-left:4px solid var(--tipo,#66707a);padding-left:8px;overflow-wrap:anywhere}
+.ev .acciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.ev .rapida{margin-top:8px}
+.calendario h3{font-size:17px}.dia h3{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);margin:10px 0 6px}
+@media (max-width:520px){.chip{height:6px;font-size:0}.celda{min-height:52px}}

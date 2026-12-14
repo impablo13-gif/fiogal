@@ -34,3 +34,19 @@ test('calendario: la papelera de una convocatoria saca su evento; los eventos no
   await q(db, U.s12, `update convocatoria set borrado_en=null`);
   assert.equal((await avisos(db, U.s12)).length, 2);
 });
+
+test('mover un evento arrastra la fecha del partido y la duración de la sesión; publicada no se mueve', async () => {
+  const db = await nuevaBD();
+  await ev(db, U.s12, 1, 'sub12', 10); await ev(db, U.s12, 2, 'sub12', 16);
+  const id = (n) => `43000000-0000-0000-0000-00000000000${n}`;
+  await q(db, U.s12, `insert into partido (evento_id,seleccion_id,temporada_id,fecha) values ('${id(1)}','sub12','2026-27','2099-01-10')`);
+  await q(db, U.s12, `insert into sesion (evento_id,seleccion_id,duracion_min) values ('${id(1)}','sub12',120)`);
+  await q(db, U.s12, `update evento set inicio='2099-02-03 10:00+01', fin='2099-02-03 11:30+01' where id='${id(1)}'`);
+  assert.equal((await q(db, U.s12, 'select fecha::text as f from partido')).rows[0].f, '2099-02-03');
+  assert.equal((await q(db, U.s12, 'select duracion_min as m from sesion')).rows[0].m, 90);
+  await assert.rejects(q(db, U.s12, `update evento set fin='2099-01-01' where id='${id(2)}'`), /anterior al inicio/);
+  await q(db, U.s12, `insert into convocatoria (id,evento_id,seleccion_id) values ('44000000-0000-0000-0000-000000000001','${id(2)}','sub12')`);
+  await db.exec(`update convocatoria set publicada_en = now()`);
+  await assert.rejects(q(db, U.s12, `update evento set lugar='Otro' where id='${id(2)}'`), /publicada/);
+  assert.equal((await q(db, U.s14, `update evento set lugar='Otro' where id='${id(1)}'`)).affectedRows, 0);
+});

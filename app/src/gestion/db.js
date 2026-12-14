@@ -2,6 +2,8 @@
 // Persiste en IndexedDB de este navegador. NO es Supabase: no hay servidor ni login real; la sesión se emula con `como(uid)`, igual que db-tests/harness.js.
 // Solo datos sintéticos (inventados). El día que exista Supabase, este archivo se sustituye por el cliente de Supabase y las pantallas no cambian.
 import { PGlite } from '@electric-sql/pglite'
+import { repetir } from './calendario.js'
+import CALENDARIO_EDITAR from '../../../sql/32_calendario_editar.sql?raw'
 import MIGRACIONES from '../../../sql/aplicar_todo_en_supabase.sql?raw'
 import ENTORNO from '../../../sql/declarar_entorno_sintetico.sql?raw'
 import CONTENIDOS from '../../../sql/03_semilla_estructura_contenidos_rfef.sql?raw'
@@ -50,6 +52,8 @@ export function abrirBD() {
     await db.waitReady
     const hay = (await db.query("select to_regclass('public.seguimiento') as t")).rows[0].t
     if (!hay) { await db.exec(SHIM); await db.exec(MIGRACIONES); await db.exec(ENTORNO); await db.exec(CONTENIDOS); await sembrar(db) }
+    // Bases creadas antes de la migración 32: se les aplica encima, sin borrar lo que tengan.
+    else if (!(await db.query("select 1 from pg_trigger where tgname = 'evento_movido'")).rows.length) await db.exec(CALENDARIO_EDITAR)
     return db
   })()
   return promesa
@@ -300,12 +304,26 @@ export const contenidosTrabajados = (uid) => como(uid, async (tx) => (await tx.q
 // ---- Calendario único (migración 25) ----
 export const listarEventos = (uid) => como(uid, async (tx) => ({
   eventos: (await tx.query(`select e.id, e.seleccion_id, e.tipo, e.titulo, e.inicio, e.fin, e.lugar, e.borrado_en is not null as borrado,
-      exists (select 1 from convocatoria c where c.evento_id = e.id) or exists (select 1 from sesion s where s.evento_id = e.id) or exists (select 1 from partido p where p.evento_id = e.id) as ligado
+      (select s.id from sesion s where s.evento_id = e.id limit 1) as sesion_id,
+      (select p.id from partido p where p.evento_id = e.id limit 1) as partido_id,
+      (select c.id from convocatoria c where c.evento_id = e.id limit 1) as convocatoria_id
     from evento e order by e.inicio`)).rows,
   avisos: (await tx.query('select evento_id, motivo from coincidencias()')).rows,
 }))
-export const crearEvento = (uid, o) => como(uid, (tx) => tx.query('insert into evento (seleccion_id,tipo,titulo,inicio,fin,lugar) values ($1,$2,$3,$4,$5,$6)',
-  [o.seleccion || null, o.tipo, o.titulo.trim(), new Date(o.inicio).toISOString(), o.fin ? new Date(o.fin).toISOString() : null, o.lugar || null]).then(() => {}))
+// Con `hasta`, crea un evento suelto por semana: cada uno se cambia o se quita por separado.
+export const crearEvento = (uid, o) => como(uid, async (tx) => {
+  const dura = o.fin ? new Date(o.fin) - new Date(o.inicio) : null
+  for (const ini of repetir(o.inicio, o.hasta)) await tx.query('insert into evento (seleccion_id,tipo,titulo,inicio,fin,lugar) values ($1,$2,$3,$4,$5,$6)',
+    [o.seleccion || null, o.tipo, o.titulo.trim(), ini.toISOString(), dura === null ? null : new Date(ini.getTime() + dura).toISOString(), o.lugar || null])
+})
+export const moverEvento = (uid, id, o) => como(uid, async (tx) => tocado(await tx.query('update evento set inicio = $2, fin = $3, lugar = $4 where id = $1',
+  [id, new Date(o.inicio).toISOString(), o.fin ? new Date(o.fin).toISOString() : null, o.lugar || null])))
+// Un entrenamiento o un partido apuntado solo en el calendario: se le crea la sesión o la ficha, sin duplicar el evento.
+export const sesionDeEvento = (uid, evento) => como(uid, async (tx) => (await tx.query(
+  `insert into sesion (evento_id,seleccion_id,duracion_min) select id, seleccion_id, coalesce(round(extract(epoch from fin - inicio) / 60), 90)::int from evento where id = $1 returning id`, [evento])).rows[0].id)
+export const fichaDeEvento = (uid, e, rival) => como(uid, async (tx) => (await tx.query(
+  'insert into partido (evento_id,seleccion_id,temporada_id,rival_id,fecha) values ($1,$2,$3,$4,$5) returning id',
+  [e.id, e.seleccion_id, TEMPORADA, await idRival(tx, rival), new Date(e.inicio).toLocaleDateString('sv')])).rows[0].id)
 export const papeleraEvento = (uid, id, borrar) => como(uid, async (tx) => tocado(await tx.query('update evento set borrado_en = case when $2 then now() end where id = $1', [id, borrar])))
 
 // ---- Pendientes y panel de coordinación (migración 26) ----

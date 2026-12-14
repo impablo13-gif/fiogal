@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 const dir = dirname(fileURLToPath(import.meta.url));
-const ficheros = readdirSync(dir).filter(f => /^(0[1245-9]|(1[1345679]|2[0-9]|3[01])|99)_.*\.sql$/.test(f)).sort();
+const ficheros = readdirSync(dir).filter(f => /^(0[1245-9]|(1[1345679]|2[0-9]|3[012])|99)_.*\.sql$/.test(f)).sort();
 const cab = readFileSync(join(dir, 'aplicar_todo_en_supabase.sql'), 'utf8').split('\n').slice(0, 3);
 const num = ficheros.map(f => f.slice(0, 2)).join(', ');
 const barra = '-- =====================================================================';

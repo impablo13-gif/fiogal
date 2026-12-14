@@ -1,4 +1,4 @@
--- FíoGal · migraciones 01, 02, 04, 05, 06, 07, 08, 09, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 99 en orden, para pegar en el editor SQL de Supabase (proyecto de PRUEBAS con datos sintéticos).
+-- FíoGal · migraciones 01, 02, 04, 05, 06, 07, 08, 09, 11, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 99 en orden, para pegar en el editor SQL de Supabase (proyecto de PRUEBAS con datos sintéticos).
 -- Generado automáticamente; no editar a mano (editar los archivos numerados y regenerar). Después: declarar_entorno_sintetico.sql y, opcional, 12_semilla_catalogo_mdj.sql (catálogo del modelo de juego).
 -- IMPORTANTE: el proyecto nace CERRADO (sin fila `entorno`). Para trabajar con datos sintéticos, ejecutar `declarar_entorno_sintetico.sql`.
 
@@ -3020,6 +3020,29 @@ begin
                             from partido_jugador pj join partido p on p.id = pj.partido_id left join rival rv on rv.id = p.rival_id where pj.jugador_id = jid), '[]'),
     'visitas_observacion', coalesce((select jsonb_agg(to_jsonb(c)) from cita_observacion c where c.jugador_id = jid), '[]'));
 end $$;
+
+
+-- =====================================================================
+-- 32_calendario_editar.sql
+-- =====================================================================
+-- FíoGal · cambiar fecha, hora o lugar de un evento sin descuadrar lo que cuelga de él. Probado en local (PGlite); NO en Supabase real.
+create function evento_movido() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (new.inicio, new.fin, new.lugar) is not distinct from (old.inicio, old.fin, old.lugar) then return new; end if;
+  if exists (select 1 from convocatoria c where c.evento_id = new.id and c.publicada_en is not null and c.borrado_en is null) then
+    raise exception 'La convocatoria está publicada: reábrela antes de cambiar fecha, hora o lugar.';
+  end if;
+  if new.fin < new.inicio then raise exception 'El final no puede ser anterior al inicio.'; end if;
+  if new.inicio is distinct from old.inicio then
+    update partido set fecha = (new.inicio at time zone 'Europe/Madrid')::date where evento_id = new.id;
+  end if;
+  if new.fin is not null then
+    update sesion set duracion_min = greatest(1, round(extract(epoch from new.fin - new.inicio) / 60))::int where evento_id = new.id;
+  end if;
+  return new;
+end $$;
+revoke execute on function evento_movido from public, anon, authenticated;
+create trigger evento_movido before update of inicio, fin, lugar on evento for each row execute function evento_movido();
 
 
 -- =====================================================================

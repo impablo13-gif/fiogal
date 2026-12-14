@@ -36,7 +36,7 @@ export const P = { j12: '10000000-0000-0000-0000-000000000012', j14: '10000000-0
 export async function nuevaBD({ semilla = true } = {}) {
   const db = new PGlite();
   await db.exec(SHIM);
-  for (const f of readdirSync(SQL_DIR).filter(f => /^(0[1245-9]|(1[1345679]|2[0-9]|3[01])|99)_.*\.sql$/.test(f)).sort()) await db.exec(readFileSync(join(SQL_DIR, f), 'utf8'));
+  for (const f of readdirSync(SQL_DIR).filter(f => /^(0[1245-9]|(1[1345679]|2[0-9]|3[012])|99)_.*\.sql$/.test(f)).sort()) await db.exec(readFileSync(join(SQL_DIR, f), 'utf8'));
   if (semilla) await sembrar(db);
   return db;
 }
