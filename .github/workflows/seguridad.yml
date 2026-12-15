@@ -1,0 +1,46 @@
+name: seguridad
+# Tests de la base de datos, escaneo de dependencias y prueba de restauración con DATOS SINTÉTICOS.
+# No se conecta a ninguna base real ni usa secretos: la clave de la prueba de restauración se genera en cada ejecución.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'     # cada lunes
+permissions:
+  contents: read
+jobs:
+  base-de-datos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Instalar dependencias de las pruebas
+        working-directory: db-tests
+        run: npm ci
+      - name: Tests (permisos, privacidad, auditoría, seguridad operativa)
+        working-directory: db-tests
+        run: npm test
+      - name: Prueba de restauración con datos sintéticos
+        working-directory: db-tests
+        run: REDSALA_CLAVE_COPIA="$(openssl rand -hex 32)" node prueba_restauracion.js
+      - name: Escaneo de dependencias (pruebas)
+        working-directory: db-tests
+        run: npm audit --audit-level=moderate
+  aplicacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - working-directory: app
+        run: npm ci
+      - name: Escaneo de dependencias (aplicación)
+        working-directory: app
+        run: npm audit --audit-level=moderate
+      - name: Pruebas de las pizarras
+        working-directory: app
+        run: npm test
+      - name: Compilar
+        working-directory: app
+        run: npm run build
