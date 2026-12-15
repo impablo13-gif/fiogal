@@ -47,7 +47,7 @@ create table lista_campeonato (
 );
 create table lista_jugador (
   lista_id uuid references lista_campeonato on delete cascade, jugador_id uuid references jugador,
-  club text not null, club_matriz text, club_nivel text,        -- club_nivel: 'primera' | 'otros' (cupo Sub-16)
+  club text not null, club_matriz text, club_nivel text,        -- club_nivel: 'primera' | 'otros' (cupo U-19)
   documento_original_verificado boolean not null default false,
   primary key (lista_id, jugador_id)
 );

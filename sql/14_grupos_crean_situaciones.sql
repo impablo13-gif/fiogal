@@ -1,4 +1,4 @@
--- FíoGal · el grupo de trabajo crea y decide en el servidor las situaciones de Metodología, Modelo de juego y ABP (v0.16). Probado en local (PGlite); NO en Supabase real.
+-- RedSala · el grupo de trabajo crea y decide en el servidor las situaciones de Metodología, Modelo de juego y ABP (v0.16). Probado en local (PGlite); NO en Supabase real.
 -- ABP (abp_jugada) y Modelo de juego (mdj_opcion) ya se crean y deciden por grupo (migraciones 09, 11 y 13). Aquí se iguala la Metodología:
 -- los contenidos metodológicos los propone y decide el grupo de trabajo de «metodologia», con la referencia al acta. Administración no decide.
 

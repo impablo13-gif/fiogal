@@ -79,8 +79,8 @@ test('en modo real, sin aceptar el compromiso, un miembro del grupo no ve ni pro
 
 test('ABP: se pueden asignar jugadas a las selecciones masculinas y a las femeninas (mismas seis categorías)', async () => {
   const db = await nuevaBD();
-  await como(db, U.s12, d => d.query(`insert into abp_jugada (familia,nombre,selecciones) values ('esquina','Para ambas ramas','{sub12,sub12f,sub16f}')`));
-  await assert.rejects(como(db, U.s12, d => d.query(`insert into abp_jugada (familia,nombre,selecciones) values ('esquina','Categoría inventada','{sub12m}')`)), /check|violates/i);
+  await como(db, U.s12, d => d.query(`insert into abp_jugada (familia,nombre,selecciones) values ('esquina','Para ambas ramas','{u17,u17f,u19f}')`));
+  await assert.rejects(como(db, U.s12, d => d.query(`insert into abp_jugada (familia,nombre,selecciones) values ('esquina','Categoría inventada','{u17m}')`)), /check|violates/i);
 });
 
 test('metodología (sql/14): el grupo propone y decide con acta; selección y administración no; todo en el servidor y auditado', async () => {

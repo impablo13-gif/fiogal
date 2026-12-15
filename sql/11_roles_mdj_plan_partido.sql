@@ -1,4 +1,4 @@
--- FíoGal · roles técnicos, personal común, catálogo del Modelo de Juego (MDJ) y plan de partido · v0.11
+-- RedSala · roles técnicos, personal común, catálogo del Modelo de Juego (MDJ) y plan de partido · v0.11
 -- Probado en local (PGlite); NO en Supabase real. Las ramas (masculina/femenina) están en la migración 01 (`seleccion.rama`, `perfil.ramas`).
 
 -- ============ Roles técnicos ============
@@ -79,7 +79,7 @@ create function plan_claves() returns text[] language sql immutable as
 create function mdj_opcion_reglas() returns trigger language plpgsql as $$
 begin
   if texto_sensible(new.titulo) or texto_sensible(new.descripcion) or texto_sensible(new.grupo) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   if tg_op = 'UPDATE' and old.origen = 'catalogo' and (new.categoria, new.grupo, new.titulo, new.descripcion, new.fuente, new.codigo)
        is distinct from (old.categoria, old.grupo, old.titulo, old.descripcion, old.fuente, old.codigo) then
     raise exception 'las opciones del catálogo no se editan: crea una opción propia del grupo'; end if;
@@ -91,7 +91,7 @@ end $$;
 create trigger mdj_opcion_texto before insert or update on mdj_opcion for each row execute function mdj_opcion_reglas();
 create function mdj_seleccion_reglas() returns trigger language plpgsql as $$
 begin
-  if texto_sensible(new.nota) then raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+  if texto_sensible(new.nota) then raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   return new;
 end $$;
 create trigger mdj_seleccion_texto before insert or update on mdj_seleccion for each row execute function mdj_seleccion_reglas();
@@ -105,7 +105,7 @@ begin
     if k <> all (plan_claves()) then raise exception 'sección no válida: % (válidas: %)', k, array_to_string(plan_claves(), ', '); end if;
     if jsonb_typeof(v) <> 'string' or length(v #>> '{}') > 1500 then raise exception 'la sección % debe ser un texto de hasta 1500 caracteres', k; end if;
   end loop;
-  if texto_sensible(new.secciones::text) then raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+  if texto_sensible(new.secciones::text) then raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   select x into mal from unnest(new.opciones_mdj) x where not exists (select 1 from mdj_opcion o where o.id = x) limit 1;
   if mal is not null then raise exception 'opción de modelo de juego inexistente'; end if;
   select x into mal from unnest(new.abp_ids) x where not exists (select 1 from abp_jugada a where a.id = x and a.estado = 'aprobada') limit 1;

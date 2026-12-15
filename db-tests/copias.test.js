@@ -8,7 +8,7 @@ test('copia y restauración: idéntica, con permisos vivos y sin duplicar audito
   // actividad real previa: un cambio administrativo y una evaluación nueva
   await como(origen, U.admin, d => d.query(`select admin_actualizar_perfil('${U.ana12}', false, false, true)`));
   await como(origen, U.s12, d => d.query(
-    `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,nivel) values ('${P.j12}','sub12','2026-27','tarea','pase',3)`));
+    `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,nivel) values ('${P.j12}','u17','2026-27','tarea','pase',3)`));
 
   const copia = await exportar(origen);
   assert.deepEqual(verificar(copia), []);

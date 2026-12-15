@@ -36,8 +36,8 @@ export const P = { j12: '10000000-0000-0000-0000-000000000012', j14: '10000000-0
 export async function nuevaBD({ semilla = true } = {}) {
   const db = new PGlite();
   await db.exec(SHIM);
-  for (const f of readdirSync(SQL_DIR).filter(f => /^(0[1245-9]|(1[1345679]|2[0-9]|3[012])|99)_.*\.sql$/.test(f)).sort()) await db.exec(readFileSync(join(SQL_DIR, f), 'utf8'));
-  if (semilla) await sembrar(db);
+  for (const f of readdirSync(SQL_DIR).filter(f => /^(0[1245-9]|(1[1345679]|(2[0-9]|3[0-9]|4[0-8]))|99)_.*\.sql$/.test(f)).sort()) await db.exec(readFileSync(join(SQL_DIR, f), 'utf8'));
+  if (semilla) { await sembrar(db); await db.exec(readFileSync(join(SQL_DIR, 'semilla_fuentes_federativas.sql'), 'utf8')); }
   return db;
 }
 
@@ -48,27 +48,27 @@ async function sembrar(db) {
     insert into auth.users values ${ids};
     insert into configuracion values ('entorno','sintetico');   -- entorno de desarrollo declarado: sin esto la plataforma arranca cerrada
     insert into temporada values ('2026-27','2026-27',true);
-    insert into seleccion values ('sub10','Sub-10',1),('sub12','Sub-12',2),('sub14','Sub-14',3),('sub16','Sub-16',4),('sub19','Sub-19',5);
+    insert into seleccion values ('u15','U-15',1),('u17','U-17',2),('u18','U-18',3),('u19','U-19',4),('u21','U-21',5);
     insert into perfil (id,nombre,es_admin,ve_global,activo) values
       ('${U.admin}','Admin Demo',true,false,true),('${U.coord}','Coordinación Demo',false,true,true),
       ('${U.s12}','Seleccionador12 Demo',false,false,true),('${U.s14}','Seleccionador14 Demo',false,false,true),
       ('${U.fis12}','Físico12 Demo',false,false,true),('${U.ana12}','Analista12 Demo',false,false,true),
       ('${U.baja12}','Baja12 Demo',false,false,false);
     insert into miembro values
-      ('${U.s12}','sub12','seleccionador','{}'),('${U.s14}','sub14','seleccionador','{}'),
-      ('${U.fis12}','sub12','preparador_fisico','{}'),
-      ('${U.ana12}','sub12','analista','{}'),('${U.baja12}','sub12','seleccionador','{}');
+      ('${U.s12}','u17','seleccionador','{}'),('${U.s14}','u18','seleccionador','{}'),
+      ('${U.fis12}','u17','preparador_fisico','{}'),
+      ('${U.ana12}','u17','analista','{}'),('${U.baja12}','u17','seleccionador','{}');
     insert into jugador (id,nombre,apellidos,nacimiento) values
       ('${P.j12}','Jugador','Demo 12','2014-03-01'),('${P.j14}','Jugador','Demo 14','2013-05-01'),('${P.jmov}','Jugador','Demo Mov','2014-09-01');
     insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado,desde,hasta) values
-      ('${P.j12}','sub12','2026-27','convocable','2026-09-01',null),
-      ('${P.j14}','sub14','2026-27','convocable','2026-09-01',null),
-      ('${P.jmov}','sub12','2026-27','baja','2025-09-01','2026-06-30'),
-      ('${P.jmov}','sub14','2026-27','seguimiento','2026-09-01',null);
+      ('${P.j12}','u17','2026-27','convocable','2026-09-01',null),
+      ('${P.j14}','u18','2026-27','convocable','2026-09-01',null),
+      ('${P.jmov}','u17','2026-27','baja','2025-09-01','2026-06-30'),
+      ('${P.jmov}','u18','2026-27','seguimiento','2026-09-01',null);
     insert into evaluacion (id,jugador_id,seleccion_id,temporada_id,evaluador_id,contexto,dimension,nivel,visibilidad,compartida_con) values
-      ('20000000-0000-0000-0000-000000000001','${P.jmov}','sub12','2026-27','${U.s12}','partido','orientacion',2,'seleccion','{}'),
-      ('20000000-0000-0000-0000-000000000002','${P.jmov}','sub12','2026-27','${U.s12}','tarea','pase',3,'selecciones','{sub14}'),
-      ('20000000-0000-0000-0000-000000000003','${P.jmov}','sub12','2026-27','${U.s12}','tarea','lectura',1,'privado','{}');
+      ('20000000-0000-0000-0000-000000000001','${P.jmov}','u17','2026-27','${U.s12}','partido','orientacion',2,'seleccion','{}'),
+      ('20000000-0000-0000-0000-000000000002','${P.jmov}','u17','2026-27','${U.s12}','tarea','pase',3,'selecciones','{u18}'),
+      ('20000000-0000-0000-0000-000000000003','${P.jmov}','u17','2026-27','${U.s12}','tarea','lectura',1,'privado','{}');
   `);
 }
 

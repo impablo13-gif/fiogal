@@ -1,5 +1,5 @@
--- FíoGal · límite de edad por competición (v0.23). Probado en local (PGlite); NO en Supabase real.
--- Sub-N (o U-N) significa «Under N»: jugadores MENORES de N años. Cada competición fija un año de nacimiento mínimo («nacidos en ese año o después»).
+-- RedSala · límite de edad por competición (v0.23). Probado en local (PGlite); NO en Supabase real.
+-- U-N significa «Under N»: jugadores MENORES de N años. Cada competición fija un año de nacimiento mínimo («nacidos en ese año o después»).
 -- Ese año lo indica el usuario al leer las bases de cada campeonato; mientras no exista, se usa el SUPUESTO «año en que termina la temporada − N» (la competición se juega en ese año: 2026-27 → 2027; decisión del usuario, 04-11-2026).
 -- Se guarda con su origen (supuesto | confirmado) y, si está confirmado, con la fuente. Historial append-only: un cambio es una fila nueva.
 -- Referencia de contraste (no es dato de esta base): el reglamento UEFA U-19 Futsal 2026/27 (art. 27.03) fija «nacidos el 1-1-2008 o después» = año de la fase final (2027) − 19, que coincide con el supuesto.
@@ -34,7 +34,7 @@ grant insert (seleccion_id, temporada_id, competicion, anio_nacimiento_min, orig
 -- Límite de referencia de una selección en una temporada: el último registrado; si no hay ninguno, el supuesto «año en que termina la temporada − N» (2026-27 → 2027 − N).
 create function anio_limite_edad(p_seleccion text, p_temporada text)
 returns table (anio int, origen text, competicion text, fuente text) language plpgsql stable as $$
-declare n int := nullif(substring(p_seleccion from '^(?:sub|u)(\d+)'), '')::int; a int := nullif(substring(p_temporada from '^(\d{4})'), '')::int + 1;   -- año en que termina la temporada
+declare n int := nullif(substring(p_seleccion from '^u(\d+)'), '')::int; a int := nullif(substring(p_temporada from '^(\d{4})'), '')::int + 1;   -- año en que termina la temporada
 begin
   return query select l.anio_nacimiento_min, l.origen, l.competicion, l.fuente from limite_edad_actual l
     where l.seleccion_id = p_seleccion and l.temporada_id = p_temporada order by l.en desc limit 1;

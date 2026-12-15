@@ -1,4 +1,4 @@
--- FíoGal · porteros (v0.18): estadísticas específicas del portero y lectura con registro. Sin datos de salud.
+-- RedSala · porteros (v0.18): estadísticas específicas del portero y lectura con registro. Sin datos de salud.
 -- Decisión del usuario (03-11-2026): se reincorpora la sección de porteros siguiendo el encargo (§7.12 y §17).
 -- Diseño: se reutilizan `partido_jugador` (mismos permisos y mismo freno de lecturas) y `evaluacion` (dimensiones = nodos POR.* de la semilla 17).
 -- Los campos son recuentos introducidos por el cuerpo técnico (no hay medición automática).

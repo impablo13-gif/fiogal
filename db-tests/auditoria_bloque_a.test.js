@@ -15,28 +15,28 @@ const COMPROMISO = `insert into documento_legal (tipo,version,titulo,texto,sha25
 
 test('H-01: no se puede añadir a la propia selección a un jugador que no se ve (conociendo su uuid)', async () => {
   const db = await nuevaBD();
-  await assert.rejects(como(db, U.s12, d => d.query(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${P.j14}','sub12','2026-27','observado')`)), /row-level security/);
+  await assert.rejects(como(db, U.s12, d => d.query(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${P.j14}','u17','2026-27','observado')`)), /row-level security/);
   assert.equal((await como(db, U.s12, d => d.query(`select id from jugador where id='${P.j14}'`))).rows.length, 0);
   assert.equal((await como(db, U.s12, d => d.query(`select * from leer_evaluaciones('${P.j14}')`))).rows.length, 0);
 });
 
 test('H-01: el traspaso lo inicia la selección de origen (o administración); el destino no puede tirar de un jugador', async () => {
   const db = await nuevaBD();
-  await assert.rejects(como(db, U.s14, d => d.query(`select traspasar_jugador('${P.j12}','sub14','2026-27')`)), /sin permiso/);        // destino no puede
-  await assert.rejects(como(db, U.ana12, d => d.query(`select traspasar_jugador('${P.j12}','sub14','2026-27')`)), /sin permiso/);       // analista sin 'jugadores:editar'
-  await assert.rejects(como(db, U.s12, d => d.query(`select traspasar_jugador('${P.j12}','sub14','2026-27','inventado')`)), /estado no válido/);
+  await assert.rejects(como(db, U.s14, d => d.query(`select traspasar_jugador('${P.j12}','u18','2026-27')`)), /sin permiso/);        // destino no puede
+  await assert.rejects(como(db, U.ana12, d => d.query(`select traspasar_jugador('${P.j12}','u18','2026-27')`)), /sin permiso/);       // analista sin 'jugadores:editar'
+  await assert.rejects(como(db, U.s12, d => d.query(`select traspasar_jugador('${P.j12}','u18','2026-27','inventado')`)), /estado no válido/);
   await assert.rejects(como(db, U.s12, d => d.query(`select traspasar_jugador('${P.j12}','sub99','2026-27')`)), /inexistente/);
-  await assert.rejects(como(db, null, d => d.query(`select traspasar_jugador('${P.j12}','sub14','2026-27')`)), /permission denied/);
+  await assert.rejects(como(db, null, d => d.query(`select traspasar_jugador('${P.j12}','u18','2026-27')`)), /permission denied/);
 
   assert.equal((await como(db, U.s14, d => d.query(`select id from listar_jugadores() where id='${P.j12}'`))).rows.length, 0);
-  await como(db, U.s12, d => d.query(`select traspasar_jugador('${P.j12}','sub14','2026-27','convocable')`));
+  await como(db, U.s12, d => d.query(`select traspasar_jugador('${P.j12}','u18','2026-27','convocable')`));
   assert.equal((await como(db, U.s14, d => d.query(`select id from listar_jugadores() where id='${P.j12}'`))).rows.length, 1);       // ahora lo ve
-  assert.equal(await n(db, `select 1 from pertenencia where jugador_id='${P.j12}' and seleccion_id='sub12' and hasta is not null`), 1);   // origen cerrada, no borrada
+  assert.equal(await n(db, `select 1 from pertenencia where jugador_id='${P.j12}' and seleccion_id='u17' and hasta is not null`), 1);   // origen cerrada, no borrada
   assert.equal(await n(db, `select 1 from auditoria where accion='TRASPASO' and registro='${P.j12}'`), 1);
   // tras traspasar, el origen ya no puede editar al jugador (pertenencia vigente cerrada)
   const r = await como(db, U.s12, d => d.query(`update jugador set club_actual='x' where id='${P.j12}'`));
   assert.equal(r.affectedRows ?? 0, 0);
-  await como(db, U.admin, d => d.query(`select traspasar_jugador('${P.j14}','sub12','2026-27')`));                                  // administración puede mover cualquiera
+  await como(db, U.admin, d => d.query(`select traspasar_jugador('${P.j14}','u17','2026-27')`));                                  // administración puede mover cualquiera
   assert.equal((await como(db, U.s12, d => d.query(`select id from listar_jugadores() where id='${P.j14}'`))).rows.length, 1);
 });
 
@@ -55,11 +55,11 @@ test('H-02: en modo real, sin aceptar el compromiso no se lee NADA sobre menores
   const db = await nuevaBD();
   await db.exec(`${COMPROMISO};
     update configuracion set valor='real' where clave='entorno';
-    insert into convocatoria (id,seleccion_id) values ('30000000-0000-0000-0000-0000000000c1','sub12');
+    insert into convocatoria (id,seleccion_id) values ('30000000-0000-0000-0000-0000000000c1','u17');
     insert into convocado (convocatoria_id,jugador_id) values ('30000000-0000-0000-0000-0000000000c1','${P.j12}');
     insert into convocado_nota values ('30000000-0000-0000-0000-0000000000c1','${P.j12}','nota libre');
-    insert into sesion (seleccion_id,objetivo_principal,plan,registro_posterior,autor_id) values ('sub12','obj','[{"t":"texto"}]','{"x":"texto"}','${U.s12}');
-    insert into lista_campeonato (id,seleccion_id,temporada_id,tipo) values ('40000000-0000-0000-0000-0000000000a1','sub12','2026-27','definitiva');
+    insert into sesion (seleccion_id,objetivo_principal,plan,registro_posterior,autor_id) values ('u17','obj','[{"t":"texto"}]','{"x":"texto"}','${U.s12}');
+    insert into lista_campeonato (id,seleccion_id,temporada_id,tipo) values ('40000000-0000-0000-0000-0000000000a1','u17','2026-27','definitiva');
     insert into lista_jugador (lista_id,jugador_id,club) values ('40000000-0000-0000-0000-0000000000a1','${P.j12}','Club Demo')`);
   const cuenta = (u, t) => como(db, u, d => d.query(`select count(*)::int n from ${t}`)).then(r => r.rows[0].n);
   for (const t of ['jugador', 'pertenencia', 'convocatoria', 'convocado', 'convocado_nota', 'sesion', 'lista_campeonato', 'lista_jugador'])
@@ -77,7 +77,7 @@ test('H-02: en modo real, sin aceptar el compromiso no se lee NADA sobre menores
 test('H-05: enlaces de vídeo solo https y solo de dominios autorizados (lista vacía = ninguno)', async () => {
   const db = await nuevaBD();
   await db.exec(IMG(P.j12));
-  const ev = (url) => como(db, U.s12, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j12}','sub12','2026-27','partido','pase',$1)`, [url]));
+  const ev = (url) => como(db, U.s12, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j12}','u17','2026-27','partido','pase',$1)`, [url]));
   await assert.rejects(ev('https://videos.ejemplo.invalid/a'), /dominio no autorizado/);                          // lista vacía: cerrado
   await db.exec(`insert into dominio_permitido (dominio) values ('ejemplo.invalid')`);
   await ev('https://videos.ejemplo.invalid/a?token=abc');                                                          // subdominio autorizado
@@ -113,8 +113,8 @@ test('H-09/H-10: la identidad del menor no se lee con SELECT directo; ver_jugado
   assert.equal(reg.length, 1); assert.equal(reg[0].n, l.length);
   await como(db, U.s14, d => d.query('select * from listar_jugadores()'));                                          // repetir no duplica
   assert.equal(await n(db, `select 1 from acceso where usuario_id='${U.s14}' and ambito='listado'`), 1);
-  const f14 = (await como(db, U.s12, d => d.query(`select id from listar_jugadores('sub14')`))).rows.map(r => r.id);
-  assert.ok(!f14.includes(P.j14));                                                                                  // el jugador exclusivo de Sub-14 no aparece (jmov sí: tuvo pertenencia en Sub-12)
+  const f14 = (await como(db, U.s12, d => d.query(`select id from listar_jugadores('u18')`))).rows.map(r => r.id);
+  assert.ok(!f14.includes(P.j14));                                                                                  // el jugador exclusivo de U-18 no aparece (jmov sí: tuvo pertenencia en U-17)
   await assert.rejects(como(db, null, d => d.query('select * from listar_jugadores()')), /permission denied/);
 });
 
@@ -133,7 +133,7 @@ test('H-09: columnas de control del jugador no son escribibles (creado_por, crea
 test('H-10: el auditor ve listados y fichas, y la alerta por volumen detecta lecturas masivas', async () => {
   const db = await nuevaBD();
   await db.exec(`insert into jugador (id,nombre,apellidos,nacimiento) select ('70000000-0000-0000-0000-' || lpad(g::text,12,'0'))::uuid,'M'||g,'Masivo','2014-01-01' from generate_series(1,6) g;
-    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'sub12','2026-27','convocable' from jugador where apellidos='Masivo'`);
+    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'u17','2026-27','convocable' from jugador where apellidos='Masivo'`);
   await como(db, U.admin, d => d.query(`select admin_asignar_auditor('${U.coord}', true)`));
   for (const r of (await db.query(`select id from jugador where apellidos='Masivo'`)).rows)
     await como(db, U.s12, d => d.query(`select * from ver_jugador('${r.id}')`));
@@ -149,10 +149,10 @@ test('H-10: el auditor ve listados y fichas, y la alerta por volumen detecta lec
 
 test('H-11: las copias en disco solo se escriben cifradas, con la clave del entorno', async () => {
   const db = await nuevaBD();
-  const dir = mkdtempSync(join(tmpdir(), 'fiogal-'));
+  const dir = mkdtempSync(join(tmpdir(), 'redsala-'));
   try {
-    assert.throws(() => claveDeEntorno({}), /FIOGAL_CLAVE_COPIA/);
-    assert.throws(() => claveDeEntorno({ FIOGAL_CLAVE_COPIA: 'corta' }), /FIOGAL_CLAVE_COPIA/);
+    assert.throws(() => claveDeEntorno({}), /REDSALA_CLAVE_COPIA/);
+    assert.throws(() => claveDeEntorno({ REDSALA_CLAVE_COPIA: 'corta' }), /REDSALA_CLAVE_COPIA/);
     await assert.rejects(guardarCopia(db, join(dir, 'x.json'), 'corta'), /clave/);
     const clave = 'clave-de-prueba-muy-larga-0123456789';
     await guardarCopia(db, join(dir, 'copia.json'), clave);

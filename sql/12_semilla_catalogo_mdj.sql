@@ -1,4 +1,4 @@
--- FíoGal · semilla del catálogo de opciones del Modelo de Juego (91 opciones). GENERADO por datos/generar.mjs; no editar a mano.
+-- RedSala · semilla del catálogo de opciones del Modelo de Juego (91 opciones). GENERADO por datos/generar.mjs; no editar a mano.
 -- Todas nacen como «pendiente_validacion» y origen «catalogo»: son posibilidades, no decisiones. Cargar UNA vez, después de las migraciones.
 insert into mdj_opcion (codigo, categoria, grupo, titulo, descripcion, fuente, origen, estado) values
   ('PRO.01', 'proceso', 'Pasos', 'Definir la identidad: qué se pretende hacer', 'Antes de elegir sistemas, el grupo escribe qué quiere que haga el equipo y por qué (ideas fuerza, valores de formación).', 'Propuesta del desarrollador, a validar por el grupo de trabajo · Material docente Univ. de Murcia · creación de un modelo de juego (resumen de búsqueda; orientado a fútbol 11)', 'catalogo', 'pendiente_validacion'),

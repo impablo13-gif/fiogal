@@ -11,9 +11,9 @@ const R1 = '50000000-0000-0000-0000-000000000001';
 async function conPartido(db) {
   await db.exec(`insert into rival (id,nombre) values ('${R1}','Club Rival Demo');
     insert into partido (id,seleccion_id,temporada_id,rival_id,competicion,fecha,estado,goles_favor,goles_contra) values
-      ('60000000-0000-0000-0000-000000000001','sub12','2026-27','${R1}','Liga demo','2026-11-07','jugado',4,2),
-      ('60000000-0000-0000-0000-000000000002','sub12','2026-27','${R1}','Liga demo','2026-11-14','jugado',1,1),
-      ('60000000-0000-0000-0000-000000000003','sub14','2026-27','${R1}','Liga demo','2026-11-08','jugado',0,3);
+      ('60000000-0000-0000-0000-000000000001','u17','2026-27','${R1}','Liga demo','2026-11-07','jugado',4,2),
+      ('60000000-0000-0000-0000-000000000002','u17','2026-27','${R1}','Liga demo','2026-11-14','jugado',1,1),
+      ('60000000-0000-0000-0000-000000000003','u18','2026-27','${R1}','Liga demo','2026-11-08','jugado',0,3);
     insert into partido_jugador (partido_id,jugador_id,titular,minutos,goles,asistencias) values
       ('60000000-0000-0000-0000-000000000001','${P.j12}',true,25,2,1),
       ('60000000-0000-0000-0000-000000000002','${P.j12}',false,10,0,0),
@@ -23,7 +23,7 @@ async function conPartido(db) {
 test('ABP: el catálogo está preparado y VACÍO; cualquiera con permiso propone y el grupo decide con acta', async () => {
   const db = await nuevaBD();
   assert.equal(await n(db, 'select 1 from abp_jugada'), 0);                       // no se precarga ninguna jugada
-  const prop = (u, extra = '') => como(db, u, d => d.query(`insert into abp_jugada (familia,nombre,descripcion,objetivo,lectura_defensa,selecciones,nivel,funciones ${extra}) values ('esquina','Esquina de prueba','Estructura de ejemplo','finalizar','{individual,zonal}','{sub14,sub16}','N3','[{"funcion":"sacador","descripcion":"rota"},{"funcion":"receptor","descripcion":"rota"}]')`));
+  const prop = (u, extra = '') => como(db, u, d => d.query(`insert into abp_jugada (familia,nombre,descripcion,objetivo,lectura_defensa,selecciones,nivel,funciones ${extra}) values ('esquina','Esquina de prueba','Estructura de ejemplo','finalizar','{individual,zonal}','{u18,u19}','N3','[{"funcion":"sacador","descripcion":"rota"},{"funcion":"receptor","descripcion":"rota"}]')`));
   await assert.rejects(como(db, U.ana12, d => d.query(`insert into abp_jugada (familia,nombre) values ('esquina','Sin permiso')`)), /row-level security/);   // sin 'abp:editar'
   await prop(U.s12);
   const id = (await uno(db, `select id from abp_jugada`)).id;
@@ -77,13 +77,13 @@ test('partidos: resultados por selección, estadísticas de menores solo por fun
   const db = await nuevaBD();
   await conPartido(db);
   // visibilidad: cada selección ve sus partidos; analista (sin 'partidos:editar') puede ver pero no editar
-  assert.equal((await como(db, U.s12, d => d.query('select id from partido'))).rows.length, 3 - 1);   // s12 ve los 2 de Sub-12
+  assert.equal((await como(db, U.s12, d => d.query('select id from partido'))).rows.length, 3 - 1);   // s12 ve los 2 de U-17
   assert.equal((await como(db, U.s14, d => d.query('select id from partido'))).rows.length, 1);
   assert.equal((await como(db, U.coord, d => d.query('select id from partido'))).rows.length, 3);
-  await assert.rejects(como(db, U.ana12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('sub12','2026-27','2026-12-01')`)), /row-level security/);
-  await como(db, U.s12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('sub12','2026-27','2026-12-01')`));
-  await assert.rejects(como(db, U.s12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha,goles_favor) values ('sub12','2026-27','2026-12-02',3)`)), /partido_check|check/i);   // goles sin estar jugado
-  await assert.rejects(como(db, U.s12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('sub14','2026-27','2026-12-04')`)), /row-level security/);   // otra selección
+  await assert.rejects(como(db, U.ana12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('u17','2026-27','2026-12-01')`)), /row-level security/);
+  await como(db, U.s12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('u17','2026-27','2026-12-01')`));
+  await assert.rejects(como(db, U.s12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha,goles_favor) values ('u17','2026-27','2026-12-02',3)`)), /partido_check|check/i);   // goles sin estar jugado
+  await assert.rejects(como(db, U.s12, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('u18','2026-27','2026-12-04')`)), /row-level security/);   // otra selección
   // estadísticas del menor: ni lectura directa ni de jugadores ajenos
   await assert.rejects(como(db, U.s12, d => d.query('select goles from partido_jugador')), /permission denied/);
   await assert.rejects(como(db, U.s12, d => d.query('select * from partido_jugador')), /permission denied/);
@@ -98,26 +98,26 @@ test('partidos: resultados por selección, estadísticas de menores solo por fun
   await assert.rejects(como(db, U.s12, d => d.query(`insert into partido_jugador (partido_id,jugador_id,minutos) values ('60000000-0000-0000-0000-000000000002','${P.j12}',999)`)));   // minutos
   await assert.rejects(como(db, U.ana12, d => d.query(`insert into partido_jugador (partido_id,jugador_id,minutos) values ('60000000-0000-0000-0000-000000000001','${P.jmov}',5)`)), /row-level security/);
   // resultados del equipo: sin datos personales
-  const eq = (await como(db, U.s12, d => d.query(`select * from estadisticas_equipo('sub12')`))).rows[0];
+  const eq = (await como(db, U.s12, d => d.query(`select * from estadisticas_equipo('u17')`))).rows[0];
   assert.deepEqual([eq.jugados, eq.ganados, eq.empatados, eq.perdidos, eq.goles_favor, eq.goles_contra].map(Number), [2, 1, 1, 0, 5, 3]);
-  assert.equal((await como(db, U.s14, d => d.query(`select * from estadisticas_equipo('sub12')`))).rows.length, 0);          // no ve el equipo ajeno
+  assert.equal((await como(db, U.s14, d => d.query(`select * from estadisticas_equipo('u17')`))).rows.length, 0);          // no ve el equipo ajeno
 });
 
 test('comparativa entre jugadores disponible en todas las categorías, solo con ids, solo de la propia selección y con registro', async () => {
   const db = await nuevaBD();
   await conPartido(db);
-  await como(db, U.s12, d => d.query(`select * from estadisticas_seleccion('sub12')`));   // ya no se bloquea ninguna categoría
-  assert.equal((await como(db, U.s14, d => d.query(`select * from estadisticas_seleccion('sub12')`))).rows.length, 0);   // pero cada selección solo ve la suya
-  const c = (await como(db, U.s14, d => d.query(`select * from estadisticas_seleccion('sub14')`))).rows;
+  await como(db, U.s12, d => d.query(`select * from estadisticas_seleccion('u17')`));   // ya no se bloquea ninguna categoría
+  assert.equal((await como(db, U.s14, d => d.query(`select * from estadisticas_seleccion('u17')`))).rows.length, 0);   // pero cada selección solo ve la suya
+  const c = (await como(db, U.s14, d => d.query(`select * from estadisticas_seleccion('u18')`))).rows;
   assert.equal(c.length, 1); assert.equal(c[0].jugador_id, P.j14); assert.equal(Number(c[0].goles), 1);
   assert.deepEqual(Object.keys(c[0]).filter(k => /nombre|apellido/.test(k)), []);                       // sin identidad
-  assert.equal((await como(db, U.s12, d => d.query(`select * from estadisticas_seleccion('sub14')`))).rows.length, 0);   // otra selección: nada
+  assert.equal((await como(db, U.s12, d => d.query(`select * from estadisticas_seleccion('u18')`))).rows.length, 0);   // otra selección: nada
   assert.ok(await n(db, `select 1 from acceso where usuario_id='${U.s14}' and ambito='listado'`) >= 1);
 });
 
 test('rivales y scouting: solo información colectiva; se rechazan dorsales, salud y valores fuera de catálogo', async () => {
   const db = await nuevaBD();
-  const ins = (campo, valor, extra = '') => como(db, U.s12, d => d.query(`insert into scouting_rival (rival_id,seleccion_id,${campo}) values ('${R1}','sub12',$1)`, [valor]));
+  const ins = (campo, valor, extra = '') => como(db, U.s12, d => d.query(`insert into scouting_rival (rival_id,seleccion_id,${campo}) values ('${R1}','u17',$1)`, [valor]));
   await db.exec(`insert into rival (id,nombre) values ('${R1}','Club Rival Demo')`);
   await como(db, U.s12, d => d.query(`insert into rival (nombre) values ('Otro Club Demo')`));
   await assert.rejects(como(db, U.ana12, d => d.query(`insert into rival (nombre) values ('Club Sin Permiso')`)), /row-level security/);
@@ -135,14 +135,14 @@ test('rivales y scouting: solo información colectiva; se rechazan dorsales, sal
   assert.equal(await n(db, `select 1 from information_schema.columns where table_name='scouting_rival' and column_name ~ 'nombre|dorsal|apellido'`), 0);   // sin columnas de identidad
 });
 
-test('informes: individuales con lectura registrada y título automático; cerrados inmutables; sin salud; colectivos visibles a la selección', async () => {
+test('informes: individuales con lectura registrada y título automático; cerrados inmutables; colectivos visibles a la selección', async () => {
   const db = await nuevaBD();
   const crear = (u, cols, vals, params = []) => como(db, u, d => d.query(`insert into informe (${cols}) values (${vals}) returning id`, params));
   const SEC = JSON.stringify([{ titulo: 'Evolución', texto: 'Mejora la orientación al recibir en juegos reducidos.' }]);
-  await assert.rejects(crear(U.ana12, 'tipo,seleccion_id,temporada_id,jugador_id', `'individual','sub12','2026-27','${P.j12}'`), /row-level security/);   // sin 'informes:editar'
-  await assert.rejects(crear(U.s12, 'tipo,seleccion_id,temporada_id,jugador_id', `'individual','sub12','2026-27','${P.j14}'`), /row-level security/);   // jugador ajeno
-  await assert.rejects(crear(U.s12, 'tipo,seleccion_id,temporada_id', `'individual','sub12','2026-27'`));                                         // individual sin jugador
-  const r = await crear(U.s12, 'tipo,seleccion_id,temporada_id,jugador_id,titulo,secciones', `'individual','sub12','2026-27','${P.j12}','Informe de Jugador Demo 12',$1::jsonb`, [SEC]);
+  await assert.rejects(crear(U.ana12, 'tipo,seleccion_id,temporada_id,jugador_id', `'individual','u17','2026-27','${P.j12}'`), /row-level security/);   // sin 'informes:editar'
+  await assert.rejects(crear(U.s12, 'tipo,seleccion_id,temporada_id,jugador_id', `'individual','u17','2026-27','${P.j14}'`), /row-level security/);   // jugador ajeno
+  await assert.rejects(crear(U.s12, 'tipo,seleccion_id,temporada_id', `'individual','u17','2026-27'`));                                         // individual sin jugador
+  const r = await crear(U.s12, 'tipo,seleccion_id,temporada_id,jugador_id,titulo,secciones', `'individual','u17','2026-27','${P.j12}','Informe de Jugador Demo 12',$1::jsonb`, [SEC]);
   const id = r.rows[0].id;
   assert.equal((await uno(db, `select titulo from informe where id='${id}'`)).titulo, 'Informe individual 2026-27');     // el título no lleva nombres
   // forma y contenido
@@ -168,7 +168,7 @@ test('informes: individuales con lectura registrada y título automático; cerra
   await assert.rejects(db.query(`delete from informe where id='${id}'`), /cerrado no se borra/);
   await assert.rejects(como(db, U.s12, d => d.query(`update informe set estado='borrador' where id='${id}'`)), /permission denied/);
   // colectivo: lo ve el personal de la selección (y coordinación); una selección ajena no
-  await crear(U.s12, 'tipo,seleccion_id,temporada_id,titulo,secciones', `'colectivo','sub12','2026-27','Balance del trimestre',$1::jsonb`, [SEC]);
+  await crear(U.s12, 'tipo,seleccion_id,temporada_id,titulo,secciones', `'colectivo','u17','2026-27','Balance del trimestre',$1::jsonb`, [SEC]);
   assert.equal((await como(db, U.ana12, d => d.query(`select id from informe where tipo='colectivo'`))).rows.length, 1);
   assert.equal((await como(db, U.coord, d => d.query(`select id from informe where tipo='colectivo'`))).rows.length, 1);
   assert.equal((await como(db, U.s14, d => d.query(`select id from informe where tipo='colectivo'`))).rows.length, 0);
@@ -178,50 +178,50 @@ test('importar calendario: todo o nada, sin confirmar, sin duplicados, con permi
   const db = await nuevaBD();
   const ev = (o = {}) => ({ titulo: 'Entrenamiento demo', inicio: '2026-12-01T17:00:00+01:00', tipo: 'entrenamiento', lugar: 'Pabellón demo', ...o });   // sin fin por defecto
   const imp = (u, sel, lista, fuente = 'Calendario demo FGF') => como(db, u, d => d.query(`select * from importar_eventos('${sel}', $1, $2::jsonb)`, [fuente, JSON.stringify(lista)]));
-  const r = (await imp(U.s12, 'sub12', [ev(), ev({ titulo: 'Partido jornada 1', tipo: 'partido', inicio: '2026-12-05T10:00:00+01:00', fin: null }), ev({ titulo: 'Reunión técnica', tipo: 'reunion', inicio: '2026-12-09T20:00:00+01:00' })])).rows[0];
+  const r = (await imp(U.s12, 'u17', [ev(), ev({ titulo: 'Partido jornada 1', tipo: 'partido', inicio: '2026-12-05T10:00:00+01:00', fin: null }), ev({ titulo: 'Reunión técnica', tipo: 'reunion', inicio: '2026-12-09T20:00:00+01:00' })])).rows[0];
   assert.deepEqual([r.creados, r.duplicados], [3, 0]);
-  assert.equal(await n(db, `select 1 from evento where seleccion_id='sub12' and confirmado=false`), 3);               // entran SIN confirmar
-  const r2 = (await imp(U.s12, 'sub12', [ev(), ev({ titulo: 'Nuevo evento demo', inicio: '2026-12-12T10:00:00+01:00' })])).rows[0];
+  assert.equal(await n(db, `select 1 from evento where seleccion_id='u17' and confirmado=false`), 3);               // entran SIN confirmar
+  const r2 = (await imp(U.s12, 'u17', [ev(), ev({ titulo: 'Nuevo evento demo', inicio: '2026-12-12T10:00:00+01:00' })])).rows[0];
   assert.deepEqual([r2.creados, r2.duplicados], [1, 1]);
   // todo o nada: un evento malo invalida toda la importación
   const antes = await n(db, 'select 1 from evento');
   for (const [malo, esperado] of [[ev({ titulo: 'ab' }), /título/], [ev({ tipo: 'torneo' }), /tipo no válido/], [ev({ inicio: 'mañana' }), /fecha/], [ev({ inicio: null }), /fecha|falta/],
                                     [ev({ fin: '2026-11-01T10:00:00+01:00' }), /anterior al inicio/], [ev({ lugar: 'x'.repeat(121) }), /lugar/]])
-    await assert.rejects(imp(U.s12, 'sub12', [ev({ titulo: 'Válido que no debe entrar', inicio: '2027-01-01T10:00:00+01:00' }), malo]), esperado);
+    await assert.rejects(imp(U.s12, 'u17', [ev({ titulo: 'Válido que no debe entrar', inicio: '2027-01-01T10:00:00+01:00' }), malo]), esperado);
   assert.equal(await n(db, 'select 1 from evento'), antes);
-  await assert.rejects(imp(U.s12, 'sub12', Array.from({ length: 501 }, (_, i) => ev({ titulo: 'Evento ' + i }))), /máximo 500/);
-  await assert.rejects(imp(U.s12, 'sub12', [ev()], 'x'), /fuente/);
-  await assert.rejects(como(db, U.s12, d => d.query(`select * from importar_eventos('sub12','Calendario demo','{"no":"lista"}'::jsonb)`)), /lista de eventos/);
+  await assert.rejects(imp(U.s12, 'u17', Array.from({ length: 501 }, (_, i) => ev({ titulo: 'Evento ' + i }))), /máximo 500/);
+  await assert.rejects(imp(U.s12, 'u17', [ev()], 'x'), /fuente/);
+  await assert.rejects(como(db, U.s12, d => d.query(`select * from importar_eventos('u17','Calendario demo','{"no":"lista"}'::jsonb)`)), /lista de eventos/);
   // permisos
-  await assert.rejects(imp(U.s14, 'sub12', [ev()]), /sin permiso/);
-  await assert.rejects(imp(U.ana12, 'sub12', [ev()]), /sin permiso/);
-  await imp(U.admin, 'sub14', [ev({ titulo: 'Evento de Sub-14 demo' })]);
+  await assert.rejects(imp(U.s14, 'u17', [ev()]), /sin permiso/);
+  await assert.rejects(imp(U.ana12, 'u17', [ev()]), /sin permiso/);
+  await imp(U.admin, 'u18', [ev({ titulo: 'Evento de U-18 demo' })]);
   assert.equal(await n(db, `select 1 from importacion_calendario`), 3);                                           // 2 de s12 válidas + 1 de admin
   assert.equal((await como(db, U.s12, d => d.query('select * from importacion_calendario'))).rows.length, 2);
-  const de14 = (await como(db, U.s14, d => d.query('select seleccion_id from importacion_calendario'))).rows;   // la de Sub-14 hecha por administración sí; las de Sub-12 no
-  assert.deepEqual(de14.map(r => r.seleccion_id), ['sub14']);
+  const de14 = (await como(db, U.s14, d => d.query('select seleccion_id from importacion_calendario'))).rows;   // la de U-18 hecha por administración sí; las de U-17 no
+  assert.deepEqual(de14.map(r => r.seleccion_id), ['u18']);
 });
 
 test('modo real: sin aceptar el compromiso no se ve nada de las secciones nuevas', async () => {
   const db = await nuevaBD();
   await conPartido(db);
   await db.exec(`insert into abp_jugada (familia,nombre) values ('esquina','Propuesta demo');
-    insert into scouting_rival (rival_id,seleccion_id) values ('${R1}','sub12');
+    insert into scouting_rival (rival_id,seleccion_id) values ('${R1}','u17');
     insert into documento_legal (tipo,version,titulo,texto,sha256,aprobado_por,aprobado_en,vigente_desde) values ('compromiso_personal',1,'c','texto','h','x',current_date,current_date);
     update configuracion set valor='real' where clave='entorno'`);
   for (const t of ['rival', 'partido', 'scouting_rival', 'abp_jugada']) assert.equal((await como(db, U.s12, d => d.query(`select id from ${t}`))).rows.length, 0, t);
   assert.equal((await como(db, U.s12, d => d.query(`select * from leer_estadisticas_jugador('${P.j12}')`))).rows.length, 0);
-  assert.equal((await como(db, U.s12, d => d.query(`select * from estadisticas_equipo('sub12')`))).rows.length, 0);
-  await assert.rejects(como(db, U.s12, d => d.query(`select * from importar_eventos('sub12','Calendario demo','[]'::jsonb)`)), /sin permiso/);
+  assert.equal((await como(db, U.s12, d => d.query(`select * from estadisticas_equipo('u17')`))).rows.length, 0);
+  await assert.rejects(como(db, U.s12, d => d.query(`select * from importar_eventos('u17','Calendario demo','[]'::jsonb)`)), /sin permiso/);
 });
 
 test('copia y restauración incluyen las secciones nuevas (informe cerrado, jugada aprobada, estadísticas, importaciones)', async () => {
   const origen = await nuevaBD();
   await conPartido(origen);
-  await origen.exec(`insert into scouting_rival (rival_id,seleccion_id,sistema,defensa,fortalezas) values ('${R1}','sub12','3-1','mixta','Presiona alto');
+  await origen.exec(`insert into scouting_rival (rival_id,seleccion_id,sistema,defensa,fortalezas) values ('${R1}','u17','3-1','mixta','Presiona alto');
     insert into abp_jugada (familia,nombre,estado,decidida_por,decidida_en,acta_ref) values ('esquina','Jugada aprobada demo','aprobada','${U.coord}',now(),'Acta 1');
-    insert into informe (tipo,seleccion_id,temporada_id,jugador_id,secciones,estado,autor_id,cerrado_en) values ('individual','sub12','2026-27','${P.j12}','[{"titulo":"A","texto":"b"}]','cerrado','${U.s12}',now());
-    insert into importacion_calendario (seleccion_id,fuente,recibidos,creados,duplicados) values ('sub12','Calendario demo',3,3,0)`);
+    insert into informe (tipo,seleccion_id,temporada_id,jugador_id,secciones,estado,autor_id,cerrado_en) values ('individual','u17','2026-27','${P.j12}','[{"titulo":"A","texto":"b"}]','cerrado','${U.s12}',now());
+    insert into importacion_calendario (seleccion_id,fuente,recibidos,creados,duplicados) values ('u17','Calendario demo',3,3,0)`);
   const r = await probarRestauracion(origen, { clave: 'clave-de-prueba-muy-larga-0123456789' });
   assert.equal(r.correcta, true, r.motivo + ' ' + r.diferencias.join(','));
 });

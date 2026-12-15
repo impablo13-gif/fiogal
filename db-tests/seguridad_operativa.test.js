@@ -45,7 +45,7 @@ test('MFA: en entorno sintético no se exige (desarrollo) y una sesión aal1 no 
 test('freno de lecturas: se corta la extracción masiva por hora y usuario; el límite es configurable y validado', async () => {
   const db = await nuevaBD();
   await db.exec(`insert into jugador (id,nombre,apellidos,nacimiento) select ('80000000-0000-0000-0000-' || lpad(g::text,12,'0'))::uuid,'F'||g,'Freno','2014-01-01' from generate_series(1,14) g;
-    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'sub12','2026-27','convocable' from jugador where apellidos='Freno'`);
+    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'u17','2026-27','convocable' from jugador where apellidos='Freno'`);
   assert.equal((await db.query(`select limite_lecturas_hora() l`)).rows[0].l, 300);                               // valor técnico por defecto
   for (const mal of ['5', 'abc', '100000', '-3'])
     await assert.rejects(como(db, U.admin, d => d.query(`select admin_fijar_configuracion('limite_lecturas_hora','${mal}')`)), /entero entre 10 y 99999/);

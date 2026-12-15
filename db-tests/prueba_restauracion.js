@@ -1,7 +1,7 @@
 // Prueba de restauración automatizable: copia cifrada -> descifrado -> restauración en una base VACÍA -> comparación tabla a tabla.
 // Hoy solo opera sobre PGlite (la copia lógica de backup.js usa su API). En producción hará falta el equivalente con pg_dump o un
 // cliente Postgres contra una base de pruebas separada; ESTE SCRIPT NO SUSTITUYE ESA PRUEBA REAL.
-// Uso con datos sintéticos:  FIOGAL_CLAVE_COPIA=<24+ caracteres> node prueba_restauracion.js
+// Uso con datos sintéticos:  REDSALA_CLAVE_COPIA=<24+ caracteres> node prueba_restauracion.js
 import { nuevaBD, U } from './harness.js';
 import { exportar, exportarSupresiones, restaurar, cifrarCopia, descifrarCopia, claveDeEntorno } from './backup.js';
 

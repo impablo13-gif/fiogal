@@ -18,8 +18,8 @@ test('creador de un jugador: pierde el acceso si lo desactivan o cuando el jugad
   await como(db, U.s12, d => d.query(`insert into jugador (id,nombre,apellidos,nacimiento) values ('${X}','Nuevo','Demo X','2014-02-02')`));
   assert.equal((await como(db, U.s12, d => d.query(`select id from jugador where id='${X}'`))).rows.length, 1);   // recién creado: lo ve
 
-  // pasa a Sub-14 (alta hecha por administración): el creador, que no es de Sub-14, deja de verlo
-  await db.exec(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${X}','sub14','2026-27','observado')`);
+  // pasa a U-18 (alta hecha por administración): el creador, que no es de U-18, deja de verlo
+  await db.exec(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${X}','u18','2026-27','observado')`);
   assert.equal((await como(db, U.s12, d => d.query(`select id from jugador where id='${X}'`))).rows.length, 0, 'el creador conserva acceso tras el traspaso');
   await assert.rejects(como(db, U.s12, d => d.query(`update jugador set nombre='Cambiado' where id='${X}'`)).then(r => { if (!r.affectedRows) throw new Error('0 filas'); }));
   assert.equal((await como(db, U.s14, d => d.query(`select id from jugador where id='${X}'`))).rows.length, 1);
@@ -36,11 +36,11 @@ test('evaluación con visibilidad amplia: solo la ven quienes pueden ver al juga
   for (const vis of ['todas', 'plataforma']) {
     await como(db, U.s14, d => d.query(
       `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,nivel,visibilidad,observacion)
-       values ('${P.j14}','sub14','2026-27','tarea','pase',2,'${vis}','obs ${vis}')`));
+       values ('${P.j14}','u18','2026-27','tarea','pase',2,'${vis}','obs ${vis}')`));
   }
   await como(db, U.s14, d => d.query(
     `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,nivel,visibilidad,compartida_usuarios,observacion)
-     values ('${P.j14}','sub14','2026-27','tarea','pase',2,'usuarios','{${U.s12}}','obs usuarios')`));
+     values ('${P.j14}','u18','2026-27','tarea','pase',2,'usuarios','{${U.s12}}','obs usuarios')`));
   // s12 no ve a j14: tampoco debe ver sus evaluaciones aunque sean "todas" o se compartan con él por nombre
   const vistas = (await como(db, U.s12, d => d.query(`select observacion from leer_evaluaciones('${P.j14}')`))).rows;
   assert.deepEqual(vistas, [], 'fuga de evaluaciones de un jugador al que el usuario no tiene acceso');
@@ -51,7 +51,7 @@ test('evaluación con visibilidad amplia: solo la ven quienes pueden ver al juga
 test('motivo de no disponibilidad: la coordinación global no lo ve (puede contener un motivo médico)', async () => {
   const db = await nuevaBD();
   const C = '30000000-0000-0000-0000-000000000001';
-  await como(db, U.s12, d => d.query(`insert into convocatoria (id,seleccion_id) values ('${C}','sub12')`));
+  await como(db, U.s12, d => d.query(`insert into convocatoria (id,seleccion_id) values ('${C}','u17')`));
   await como(db, U.s12, d => d.query(`insert into convocado (convocatoria_id,jugador_id,estado) values ('${C}','${P.j12}','no_disponible')`));
   await como(db, U.s12, d => d.query(`insert into convocado_nota (convocatoria_id,jugador_id,nota) values ('${C}','${P.j12}','motivo reservado')`));
   assert.equal((await como(db, U.coord, d => d.query('select * from convocado_nota'))).rows.length, 0);
@@ -64,7 +64,7 @@ test('motivo de no disponibilidad: la coordinación global no lo ve (puede conte
 test('la supresión alcanza también a las notas de convocatoria', async () => {
   const db = await nuevaBD();
   const C = '30000000-0000-0000-0000-000000000002';
-  await db.exec(`insert into convocatoria (id,seleccion_id) values ('${C}','sub12');
+  await db.exec(`insert into convocatoria (id,seleccion_id) values ('${C}','u17');
                  insert into convocado (convocatoria_id,jugador_id) values ('${C}','${P.j12}');
                  insert into convocado_nota values ('${C}','${P.j12}','nota con dato personal')`);
   await como(db, U.admin, d => d.query(`select suprimir_jugador('${P.j12}','seudonimizar','solicitud_titular')`));

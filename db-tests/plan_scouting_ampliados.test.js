@@ -5,10 +5,10 @@ import { nuevaBD, como, U } from './harness.js';
 
 const R1 = '20000000-0000-0000-0000-000000000001';
 
-test('scouting ampliado: campos por momento del juego, sin dorsales ni salud en ninguno, valores acotados', async () => {
+test('scouting ampliado: campos por momento del juego, sin dorsales en ninguno, valores acotados', async () => {
   const db = await nuevaBD();
   await db.exec(`insert into rival (id,nombre) values ('${R1}','Club Rival Demo')`);
-  const ins = (campo, valor) => como(db, U.s12, d => d.query(`insert into scouting_rival (rival_id,seleccion_id,${campo}) values ('${R1}','sub12',$1)`, [valor]));
+  const ins = (campo, valor) => como(db, U.s12, d => d.query(`insert into scouting_rival (rival_id,seleccion_id,${campo}) values ('${R1}','u17',$1)`, [valor]));
   for (const c of ['salida_presion', 'ataque_posicional', 'transicion_ofensiva', 'transicion_defensiva', 'abp_defensivas', 'portero_jugador_uso', 'ritmo_y_gestion', 'recomendaciones']) {
     await assert.rejects(ins(c, 'el número 7 recibe siempre'), /dorsales ni números/, c);
     await ins(c, 'Salen en 3-1 con apoyo del portero y presionan tras pérdida');
@@ -29,7 +29,7 @@ test('plan de partido ampliado: las secciones nuevas son válidas y las inventad
 test('individualidades del rival: admite dorsal o función, rechaza salud, y el dorsal sigue prohibido en el resto de campos', async () => {
   const db = await nuevaBD();
   await db.exec(`insert into rival (id,nombre) values ('${R1}','Club Rival Demo')`);
-  const ins = (campo, valor) => como(db, U.s12, d => d.query(`insert into scouting_rival (rival_id,seleccion_id,${campo}) values ('${R1}','sub12',$1)`, [valor]));
+  const ins = (campo, valor) => como(db, U.s12, d => d.query(`insert into scouting_rival (rival_id,seleccion_id,${campo}) values ('${R1}','u17',$1)`, [valor]));
   await ins('individualidades', 'El pívot (dorsal 9) recibe de espaldas y gira a su izquierda; el cierre sale a presionar tarde');
   await assert.rejects(ins('fortalezas', 'el dorsal 9 recibe de espaldas'), /dorsales ni números/);   // fuera del campo de individualidades, no
   await assert.rejects(ins('individualidades', 'x'.repeat(801)));

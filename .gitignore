@@ -1,17 +1,9 @@
 node_modules/
 dist/
-dist-gestion/
-# modelo de voz y motor ffmpeg: se descargan o copian al compilar
+# copias de trabajo locales
+_respaldo*/
+# se regeneran: npm run modelo / prebuild
 app/public/modelos/
-app/public/ffmpeg/
+app/public/ocr/
 .env*
 *.log
-# documentos internos y copias de trabajo
-/ESTADO*.md
-/PLAN_*.md
-/00_*.md
-/01_*.md
-/auditoria/
-/prototipo/
-*.antes_*
-*.version_otra_sesion*

@@ -1,4 +1,4 @@
--- FíoGal · secciones de fútbol sala: partidos y estadísticas, rivales y scouting, informes, ABP (catálogo vacío para el grupo de trabajo),
+-- RedSala · secciones de fútbol sala: partidos y estadísticas, rivales y scouting, informes, ABP (catálogo vacío para el grupo de trabajo),
 -- porteros e importación de calendarios · v0.9. Probado en local (PGlite); NO en Supabase real.
 -- Principios: los datos sobre menores se leen solo por funciones que dejan registro; todo pasa por la puerta del compromiso y la MFA;
 -- el texto libre tiene límites y bloqueo de términos de salud; no se guardan datos personales de jugadores RIVALES (también son menores).
@@ -109,7 +109,7 @@ create table abp_jugada (
   descripcion text check (length(descripcion) <= 1000),
   objetivo text check (objetivo in ('conservar','progresar','finalizar')),
   lectura_defensa text[] not null default '{}' check (lectura_defensa <@ array['individual','zonal','mixta','alternativa']),
-  selecciones text[] not null default '{}' check (selecciones <@ array['sub10','sub12','sub14','sub16','sub19','sub10f','sub12f','sub14f','sub16f','sub19f']),   -- las categorías femeninas son las mismas (sufijo f)
+  selecciones text[] not null default '{}' check (selecciones <@ array['u15','u17','u18','u19','u21','u15f','u17f','u18f','u19f','u21f']),   -- las categorías femeninas son las mismas (sufijo f)
   nivel text check (nivel in ('N1','N2','N3','N4','N5','N6')),
   funciones jsonb not null default '[]' check (jsonb_typeof(funciones) = 'array' and jsonb_array_length(funciones) <= 8 and length(funciones::text) <= 3000),
   video_url text check (video_url is null or (length(video_url) <= 2048 and video_url ~* '^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?(/[^[:space:]<>"''\\]*)?$')),
@@ -133,13 +133,13 @@ create table importacion_calendario (
 
 -- ============ Reglas de contenido (triggers) ============
 create function partido_sin_salud() returns trigger language plpgsql as $$
-begin if texto_sensible(new.resumen) then raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if; return new; end $$;
+begin if texto_sensible(new.resumen) then raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if; return new; end $$;
 create trigger partido_texto_sensible before insert or update on partido for each row execute function partido_sin_salud();
 
 create function scouting_reglas() returns trigger language plpgsql as $$
 begin
   if texto_sensible(new.abp_observadas) or texto_sensible(new.fortalezas) or texto_sensible(new.debilidades) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   if texto_con_dorsal(new.abp_observadas) or texto_con_dorsal(new.fortalezas) or texto_con_dorsal(new.debilidades) then
     raise exception 'no se registran dorsales ni números de jugadores rivales (son menores): describe al equipo, no a las personas'; end if;
   return new;
@@ -157,7 +157,7 @@ begin
       raise exception 'cada sección debe tener título (1–80 caracteres) y texto (hasta 1500)'; end if;
   end loop;
   if texto_sensible(new.titulo) or texto_sensible(new.secciones::text) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   return new;
 end $$;
 create trigger informe_texto_sensible before insert or update on informe for each row execute function informe_reglas();
@@ -172,7 +172,7 @@ create function abp_reglas() returns trigger language plpgsql as $$
 begin
   if new.video_url is not null and not url_dominio_ok(new.video_url) then raise exception 'dominio no autorizado para enlaces de vídeo'; end if;
   if texto_sensible(new.descripcion) or texto_sensible(new.variantes) or texto_sensible(new.errores_previstos) or texto_sensible(new.correcciones) or texto_sensible(new.funciones::text) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   if tg_op = 'UPDATE' and old.estado <> 'propuesta' and (new.familia, new.nombre, new.descripcion, new.objetivo, new.lectura_defensa, new.selecciones, new.nivel, new.funciones, new.video_url, new.variantes, new.errores_previstos, new.correcciones)
        is distinct from (old.familia, old.nombre, old.descripcion, old.objetivo, old.lectura_defensa, old.selecciones, old.nivel, old.funciones, old.video_url, old.variantes, old.errores_previstos, old.correcciones) then
     raise exception 'una jugada decidida no se edita: propón una nueva versión (sustituye_a)'; end if;

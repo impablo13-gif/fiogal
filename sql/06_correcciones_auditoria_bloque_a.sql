@@ -1,4 +1,4 @@
--- FíoGal · correcciones de la auditoría (bloque A) · v0.6
+-- RedSala · correcciones de la auditoría (bloque A) · v0.6
 -- Ver auditoria/01_Informe_Auditoria_Privacidad_y_Menores_v1.md. Probado en local (PGlite); NO en Supabase real.
 
 -- ============ H-03 · Cerrado por defecto: el entorno sintético hay que declararlo ============

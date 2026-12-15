@@ -1,4 +1,4 @@
--- FíoGal · seguridad operativa (bloque C de la auditoría) · v0.8
+-- RedSala · seguridad operativa (bloque C de la auditoría) · v0.8
 -- Probado en local (PGlite); NO en Supabase real. Lo que depende de la configuración del proveedor (límite de intentos de acceso,
 -- caducidad de sesión, MFA disponible) NO se puede imponer desde aquí: ver auditoria/05_lista_verificacion_supabase.md.
 

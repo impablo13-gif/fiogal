@@ -12,8 +12,8 @@ const PART = '60000000-0000-0000-0000-0000000000b1';
 async function conPortero(db) {
   await db.exec(`
     insert into jugador (id,nombre,apellidos,nacimiento,porta) values ('${PORT}','Portero','Demo','2013-02-01',true);
-    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado,desde) values ('${PORT}','sub12','2026-27','convocable','2026-09-01');
-    insert into partido (id,seleccion_id,temporada_id,fecha,estado,goles_favor,goles_contra) values ('${PART}','sub12','2026-27','2026-11-07','jugado',3,1);`);
+    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado,desde) values ('${PORT}','u17','2026-27','convocable','2026-09-01');
+    insert into partido (id,seleccion_id,temporada_id,fecha,estado,goles_favor,goles_contra) values ('${PART}','u17','2026-27','2026-11-07','jugado',3,1);`);
 }
 
 test('porteros: solo un jugador marcado como portero admite estadísticas de portero, y son coherentes', async () => {

@@ -28,9 +28,9 @@ test('H-06: una corrección solo enlaza con evaluaciones del mismo jugador que e
   const db = await nuevaBD();
   const E14 = '20000000-0000-0000-0000-0000000000f4', E12 = '20000000-0000-0000-0000-0000000000f2';
   await db.exec(`insert into evaluacion (id,jugador_id,seleccion_id,temporada_id,evaluador_id,contexto,dimension,nivel,visibilidad) values
-    ('${E14}','${P.j14}','sub14','2026-27','${U.s14}','tarea','pase',2,'privado'),
-    ('${E12}','${P.j12}','sub12','2026-27','${U.s12}','tarea','pase',2,'seleccion')`);
-  const corrige = (id) => como(db, U.s12, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,corrige_a) values ('${P.j12}','sub12','2026-27','tarea','pase','${id}')`));
+    ('${E14}','${P.j14}','u18','2026-27','${U.s14}','tarea','pase',2,'privado'),
+    ('${E12}','${P.j12}','u17','2026-27','${U.s12}','tarea','pase',2,'seleccion')`);
+  const corrige = (id) => como(db, U.s12, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,corrige_a) values ('${P.j12}','u17','2026-27','tarea','pase','${id}')`));
   const mensajes = [];
   for (const id of [E14, '99999999-9999-9999-9999-999999999999', '20000000-0000-0000-0000-000000000001']) {   // otra selección / inexistente / otro jugador (jmov)
     try { await corrige(id); assert.fail('se aceptó'); } catch (e) { mensajes.push(e.message); }
@@ -41,7 +41,7 @@ test('H-06: una corrección solo enlaza con evaluaciones del mismo jugador que e
 
 test('H-07: seudonimización elimina más cuasi-identificadores, exige un motivo codificado y ya no se llama anonimizar', async () => {
   const db = await nuevaBD();
-  await db.exec(`insert into lista_campeonato (id,seleccion_id,temporada_id,tipo) values ('40000000-0000-0000-0000-0000000000a1','sub12','2026-27','definitiva');
+  await db.exec(`insert into lista_campeonato (id,seleccion_id,temporada_id,tipo) values ('40000000-0000-0000-0000-0000000000a1','u17','2026-27','definitiva');
     insert into lista_jugador (lista_id,jugador_id,club,club_matriz,club_nivel) values ('40000000-0000-0000-0000-0000000000a1','${P.j12}','Club Demo','Matriz Demo','primera');
     update jugador set club_actual='Club Demo', localidad='Loc', demarcacion_principal='pivot', demarcaciones_sec='{ala}', pierna='izq', perfil_juego='texto' where id='${P.j12}'`);
   await assert.rejects(como(db, U.admin, d => d.query(`select suprimir_jugador('${P.j12}','anonimizar','solicitud_titular')`)), /modo retirado/);
@@ -74,11 +74,14 @@ test('H-08: ningún usuario puede sondear por RPC si un uuid tiene pertenencia o
   });
 });
 
-test('H-13: hay límites de longitud en el texto libre (sin filtro de salud desde sql/29)', async () => {
+test('H-13: el texto libre admite términos de salud (sql/46) y hay límites de longitud', async () => {
   const db = await nuevaBD();
   const C = '30000000-0000-0000-0000-0000000000d1';
-  await db.exec(`insert into convocatoria (id,seleccion_id) values ('${C}','sub12'); insert into convocado (convocatoria_id,jugador_id) values ('${C}','${P.j12}')`);
-  const ev = (campo, texto) => como(db, U.s12, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,${campo}) values ('${P.j12}','sub12','2026-27','tarea','pase',$1)`, [texto]));
+  await db.exec(`insert into convocatoria (id,seleccion_id) values ('${C}','u17'); insert into convocado (convocatoria_id,jugador_id) values ('${C}','${P.j12}')`);
+  const ev = (campo, texto) => como(db, U.s12, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,${campo}) values ('${P.j12}','u17','2026-27','tarea','pase',$1)`, [texto]));
+  for (const mala of ['Se retiró por una LESIÓN de rodilla', 'tiene asma', 'esta en tratamiento medico', 'fractura de tobillo', 'posible TDAH', 'operado el mes pasado', 'ansiedad antes del partido'])
+    for (const campo of ['observacion', 'aspectos_mejora', 'proximo_objetivo'])
+      await ev(campo, mala);
   for (const buena of ['Buen control orientado y pase corto', 'Mejorar la salida de presión', 'Trabajar el perfil cambiado', 'Participó en la sesión de prevención táctica'])
     await ev('observacion', buena);
   await como(db, U.s12, d => d.query(`insert into convocado_nota values ('${C}','${P.j12}','llega tarde por el autobús')`));
@@ -90,7 +93,7 @@ test('H-13: hay límites de longitud en el texto libre (sin filtro de salud desd
 
 test('H-14: una sesión compartida no lleva el registro posterior y solo la ve personal con rol en alguna selección', async () => {
   const db = await nuevaBD();
-  const S = (vis, reg) => como(db, U.s12, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,plan,registro_posterior,visibilidad,autor_id) values ('sub12','obj','[]',$1,'${vis}','${U.s12}')`, [reg]));
+  const S = (vis, reg) => como(db, U.s12, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,plan,registro_posterior,visibilidad,autor_id) values ('u17','obj','[]',$1,'${vis}','${U.s12}')`, [reg]));
   await assert.rejects(S('plataforma', '{"logrado":"x"}'), /registro posterior/);
   await assert.rejects(S('todas', '{"logrado":"x"}'), /registro posterior/);
   await S('seleccion', '{"logrado":"x"}');                       // dentro de la selección: sí

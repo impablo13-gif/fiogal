@@ -17,11 +17,11 @@ async function usuario(db, id, nombre, miembros = [], extra = '') {
   if (extra) await db.exec(extra);
 }
 async function conSeleccionFemenina(db) {
-  await db.exec(`insert into seleccion values ('sub14f','Sub-14 F',31,'femenina')`);
-  await usuario(db, F1, 'Seleccionadora14F Demo', [['sub14f', 'seleccionador']]);
+  await db.exec(`insert into seleccion values ('u18f','U-18 F',31,'femenina')`);
+  await usuario(db, F1, 'Seleccionadora14F Demo', [['u18f', 'seleccionador']]);
   await db.exec(`insert into jugador (id,nombre,apellidos,nacimiento) values ('10000000-0000-0000-0000-0000000000f1','Jugadora','Demo F','2013-04-01');
-    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('10000000-0000-0000-0000-0000000000f1','sub14f','2026-27','convocable');
-    insert into convocatoria (id,seleccion_id) values ('30000000-0000-0000-0000-0000000000f1','sub14f')`);
+    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('10000000-0000-0000-0000-0000000000f1','u18f','2026-27','convocable');
+    insert into convocatoria (id,seleccion_id) values ('30000000-0000-0000-0000-0000000000f1','u18f')`);
 }
 
 test('ramas: una selección masculina y una femenina no se ven entre sí; la coordinación ve solo las ramas asignadas; administración todas', async () => {
@@ -47,29 +47,29 @@ test('ramas: una selección masculina y una femenina no se ven entre sí; la coo
   await assert.rejects(db.query(`update perfil set ramas='{mixta}' where id='${U.coord}'`));
   await assert.rejects(db.query(`insert into seleccion values ('x','X',9,'mixta')`));
   // una persona puede estar en las dos ramas (miembro en ambas)
-  await db.exec(`insert into miembro values ('${U.s14}','sub14f','seleccionador','{}')`);
+  await db.exec(`insert into miembro values ('${U.s14}','u18f','seleccionador','{}')`);
   assert.equal(await ve(U.s14, 'jugador', JF), 1);
 });
 
 test('roles: el ayudante tiene casi todo salvo convocar y editar fichas; el preparador físico solo sesiones; el rol debe ser válido', async () => {
   const db = await nuevaBD();
-  await usuario(db, AYU, 'Ayudante12 Demo', [['sub12', 'ayudante']]);
-  await usuario(db, PF, 'PrepFisico Demo', [['sub12', 'preparador_fisico']]);
-  await assert.rejects(db.query(`insert into miembro values ('${U.ana12}','sub14','ayudante_inventado','{}')`), /rol_tecnico_valido/);
+  await usuario(db, AYU, 'Ayudante12 Demo', [['u17', 'ayudante']]);
+  await usuario(db, PF, 'PrepFisico Demo', [['u17', 'preparador_fisico']]);
+  await assert.rejects(db.query(`insert into miembro values ('${U.ana12}','u18','ayudante_inventado','{}')`), /rol_tecnico_valido/);
   // ayudante
-  await como(db, AYU, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension) values ('${P.j12}','sub12','2026-27','tarea','pase')`));
-  await como(db, AYU, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('sub12','obj','${AYU}')`));
+  await como(db, AYU, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension) values ('${P.j12}','u17','2026-27','tarea','pase')`));
+  await como(db, AYU, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('u17','obj','${AYU}')`));
   await como(db, AYU, d => d.query(`insert into abp_jugada (familia,nombre) values ('esquina','Propuesta del ayudante')`));
-  await assert.rejects(como(db, AYU, d => d.query(`insert into convocatoria (seleccion_id) values ('sub12')`)), /row-level security/);       // no convoca
+  await assert.rejects(como(db, AYU, d => d.query(`insert into convocatoria (seleccion_id) values ('u17')`)), /row-level security/);       // no convoca
   assert.equal((await como(db, AYU, d => d.query(`update jugador set club_actual='x' where id='${P.j12}'`))).affectedRows ?? 0, 0);         // no edita fichas
   // preparador físico
-  await como(db, PF, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('sub12','Preparación física','${PF}')`));
-  await assert.rejects(como(db, PF, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension) values ('${P.j12}','sub12','2026-27','tarea','pase')`)), /row-level security/);
+  await como(db, PF, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('u17','Preparación física','${PF}')`));
+  await assert.rejects(como(db, PF, d => d.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension) values ('${P.j12}','u17','2026-27','tarea','pase')`)), /row-level security/);
   await assert.rejects(como(db, PF, d => d.query(`insert into abp_jugada (familia,nombre) values ('esquina','No debería')`)), /row-level security/);
-  await assert.rejects(como(db, PF, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('sub12','2026-27','2026-12-01')`)), /row-level security/);
+  await assert.rejects(como(db, PF, d => d.query(`insert into partido (seleccion_id,temporada_id,fecha) values ('u17','2026-27','2026-12-01')`)), /row-level security/);
   // los permisos sueltos siguen sumando
   await db.exec(`update miembro set permisos='{convocar}' where usuario_id='${AYU}'`);
-  await como(db, AYU, d => d.query(`insert into convocatoria (seleccion_id) values ('sub12')`));
+  await como(db, AYU, d => d.query(`insert into convocatoria (seleccion_id) values ('u17')`));
   // el ayudante cuenta para la titulación mínima de los técnicos (listas de campeonato)
   assert.equal(await n(db, `select 1 from miembro where rol_tecnico='ayudante'`), 1);
 });
@@ -81,13 +81,13 @@ test('personal común: el preparador físico se da de alta en TODAS las seleccio
   await assert.rejects(como(db, U.admin, d => d.query(`select admin_asignar_comun('${PF}','entrenador')`)), /rol común no válido/);
   await como(db, U.admin, d => d.query(`select admin_asignar_comun('${PF}')`));
   assert.equal(await n(db, `select 1 from miembro where usuario_id='${PF}' and rol_tecnico='preparador_fisico'`), 5);
-  await db.exec(`insert into seleccion values ('sub14f','Sub-14 F',31,'femenina')`);                                    // selección nueva: se añade sola
+  await db.exec(`insert into seleccion values ('u18f','U-18 F',31,'femenina')`);                                    // selección nueva: se añade sola
   assert.equal(await n(db, `select 1 from miembro where usuario_id='${PF}'`), 6);
-  await como(db, PF, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('sub14f','Prep. física','${PF}')`));
+  await como(db, PF, d => d.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('u18f','Prep. física','${PF}')`));
   assert.ok(await n(db, `select 1 from auditoria where accion='ASIGNAR_COMUN'`) === 1);
   await como(db, U.admin, d => d.query(`select admin_quitar_comun('${PF}')`));
   assert.equal(await n(db, `select 1 from miembro where usuario_id='${PF}'`), 0);
-  await db.exec(`insert into seleccion values ('sub16f','Sub-16 F',41,'femenina')`);
+  await db.exec(`insert into seleccion values ('u19f','U-19 F',41,'femenina')`);
   assert.equal(await n(db, `select 1 from miembro where usuario_id='${PF}'`), 0);                                       // ya no se añade
 });
 
@@ -135,7 +135,7 @@ test('catálogo del Modelo de Juego: semilla con fuente y sin validar; los grupo
   assert.equal((await como(db, '00000000-0000-0000-0000-0000000000f9', d => d.query('select id from mdj_opcion'))).rows.length, 0);
   // el grupo crea la suya
   const ins = (cols, vals) => como(db, U.s12, d => d.query(`insert into mdj_opcion (${cols}) values (${vals})`));
-  await ins('categoria,titulo,descripcion,fuente', `'grupal2_of','Medio propio del grupo','Descripción','Propuesta del grupo Sub-12'`);
+  await ins('categoria,titulo,descripcion,fuente', `'grupal2_of','Medio propio del grupo','Descripción','Propuesta del grupo U-17'`);
   const propia = await uno(db, `select id, codigo, origen, estado from mdj_opcion where titulo='Medio propio del grupo'`);
   assert.equal(propia.origen, 'grupo'); assert.match(propia.codigo, /^GRP\./); assert.equal(propia.estado, 'pendiente_validacion');
   await assert.rejects(ins('categoria,titulo,fuente', `'inventada','Opción mala','x fuente'`), /categoria/);
@@ -158,45 +158,45 @@ test('catálogo del Modelo de Juego: semilla con fuente y sin validar; los grupo
 test('Modelo de juego de cada selección: adoptar, estudiar o descartar por temporada; separado por selección', async () => {
   const db = await nuevaBD();
   await db.exec(readFileSync(join(SQL_DIR, '12_semilla_catalogo_mdj.sql'), 'utf8'));
-  await usuario(db, AYU, 'Ayudante12 Demo', [['sub12', 'ayudante']]);
+  await usuario(db, AYU, 'Ayudante12 Demo', [['u17', 'ayudante']]);
   const op = (await db.query(`select id, codigo from mdj_opcion where codigo in ('SIS.31','G2.OF.PARED','DEF.ALT.MED')`)).rows;
   const id = (c) => op.find(o => o.codigo === c).id;
   const dec = (u, sel, c, d, nota = null) => como(db, u, x => x.query(`insert into mdj_seleccion (seleccion_id,temporada_id,opcion_id,decision,nota) values ('${sel}','2026-27','${id(c)}','${d}',$1)`, [nota]));
-  await dec(U.s12, 'sub12', 'G2.OF.PARED', 'adoptada', 'Con apoyo por detrás de la línea del balón');
-  await dec(AYU, 'sub12', 'DEF.ALT.MED', 'en_estudio');                                                              // el ayudante también edita el modelo
-  await dec(U.s12, 'sub12', 'SIS.31', 'descartada', 'De momento no');
-  await assert.rejects(dec(U.s12, 'sub12', 'SIS.31', 'adoptada'), /unique|duplicate/i);                              // una decisión por opción y temporada
-  await assert.rejects(dec(U.s12, 'sub12', 'SIS.31', 'quizá'), /decision/);
-  await assert.rejects(dec(U.s12, 'sub14', 'SIS.31', 'adoptada'), /row-level security/);                              // no decide por otra selección
-  await assert.rejects(dec(U.ana12, 'sub12', 'SIS.31', 'adoptada'), /row-level security/);
-  await assert.rejects(dec(U.s12, 'sub12', 'G2.OF.PARED', 'adoptada', 'el jugador enfermo no puede'), /unique/);
-  await assert.rejects(como(db, U.s12, x => x.query(`insert into mdj_seleccion (seleccion_id,temporada_id,opcion_id,decision,decidido_por) values ('sub12','2026-27','${id('G2.OF.PARED')}','adoptada','${U.s14}')`)), /row-level security/);   // no firma otro
-  await dec(U.s14, 'sub14', 'SIS.31', 'adoptada');
-  assert.equal((await como(db, U.s12, x => x.query('select id from mdj_seleccion'))).rows.length, 3);                // Sub-12 ve las suyas
+  await dec(U.s12, 'u17', 'G2.OF.PARED', 'adoptada', 'Con apoyo por detrás de la línea del balón');
+  await dec(AYU, 'u17', 'DEF.ALT.MED', 'en_estudio');                                                              // el ayudante también edita el modelo
+  await dec(U.s12, 'u17', 'SIS.31', 'descartada', 'De momento no');
+  await assert.rejects(dec(U.s12, 'u17', 'SIS.31', 'adoptada'), /unique|duplicate/i);                              // una decisión por opción y temporada
+  await assert.rejects(dec(U.s12, 'u17', 'SIS.31', 'quizá'), /decision/);
+  await assert.rejects(dec(U.s12, 'u18', 'SIS.31', 'adoptada'), /row-level security/);                              // no decide por otra selección
+  await assert.rejects(dec(U.ana12, 'u17', 'SIS.31', 'adoptada'), /row-level security/);
+  await assert.rejects(dec(U.s12, 'u17', 'G2.OF.PARED', 'adoptada', 'el jugador enfermo no puede'), /datos de salud|unique/);
+  await assert.rejects(como(db, U.s12, x => x.query(`insert into mdj_seleccion (seleccion_id,temporada_id,opcion_id,decision,decidido_por) values ('u17','2026-27','${id('G2.OF.PARED')}','adoptada','${U.s14}')`)), /row-level security/);   // no firma otro
+  await dec(U.s14, 'u18', 'SIS.31', 'adoptada');
+  assert.equal((await como(db, U.s12, x => x.query('select id from mdj_seleccion'))).rows.length, 3);                // U-17 ve las suyas
   assert.equal((await como(db, U.s14, x => x.query('select id from mdj_seleccion'))).rows.length, 1);
   assert.equal((await como(db, U.coord, x => x.query('select id from mdj_seleccion'))).rows.length, 4);              // coordinación ve todas
-  await como(db, U.s12, x => x.query(`update mdj_seleccion set decision='adoptada' where opcion_id='${id('SIS.31')}' and seleccion_id='sub12'`));   // se puede cambiar de idea
-  await como(db, U.s12, x => x.query(`delete from mdj_seleccion where opcion_id='${id('DEF.ALT.MED')}' and seleccion_id='sub12'`));
+  await como(db, U.s12, x => x.query(`update mdj_seleccion set decision='adoptada' where opcion_id='${id('SIS.31')}' and seleccion_id='u17'`));   // se puede cambiar de idea
+  await como(db, U.s12, x => x.query(`delete from mdj_seleccion where opcion_id='${id('DEF.ALT.MED')}' and seleccion_id='u17'`));
   assert.equal((await como(db, U.s12, x => x.query('select id from mdj_seleccion'))).rows.length, 2);
 });
 
 test('plan de partido: plantilla de secciones, ABP solo aprobadas, opciones del MDJ existentes, cerrado = inmutable', async () => {
   const db = await nuevaBD();
   await db.exec(readFileSync(join(SQL_DIR, '12_semilla_catalogo_mdj.sql'), 'utf8'));
-  await usuario(db, AYU, 'Ayudante12 Demo', [['sub12', 'ayudante']]);
+  await usuario(db, AYU, 'Ayudante12 Demo', [['u17', 'ayudante']]);
   await db.exec(`insert into rival (id,nombre) values ('50000000-0000-0000-0000-0000000000a1','Club Rival Demo');
-    insert into partido (id,seleccion_id,temporada_id,rival_id,fecha) values ('${PARTIDO}','sub12','2026-27','50000000-0000-0000-0000-0000000000a1','2026-12-05');
-    insert into partido (id,seleccion_id,temporada_id,fecha) values ('60000000-0000-0000-0000-0000000000a2','sub14','2026-27','2026-12-06');
+    insert into partido (id,seleccion_id,temporada_id,rival_id,fecha) values ('${PARTIDO}','u17','2026-27','50000000-0000-0000-0000-0000000000a1','2026-12-05');
+    insert into partido (id,seleccion_id,temporada_id,fecha) values ('60000000-0000-0000-0000-0000000000a2','u18','2026-27','2026-12-06');
     insert into abp_jugada (id,familia,nombre,estado,decidida_por,decidida_en,acta_ref) values ('70000000-0000-0000-0000-0000000000a1','esquina','Aprobada demo','aprobada','${U.coord}',now(),'Acta 1');
     insert into abp_jugada (id,familia,nombre) values ('70000000-0000-0000-0000-0000000000a2','falta','Solo propuesta')`);
   const OP = (await uno(db, `select id from mdj_opcion where codigo='SIS.31'`)).id;
   const crear = (u, cols, vals, p = []) => como(db, u, d => d.query(`insert into plan_partido (${cols}) values (${vals}) returning id`, p));
   const SEC = JSON.stringify({ contexto: 'Partido de liga en casa', objetivos: 'Consolidar la salida de presión', quintetos: 'Portero + cierre + 2 alas + pívot; rotación cada 5 minutos', ajustes: 'Si el rival presiona alto, salida con apoyo del portero' });
-  await assert.rejects(crear(U.ana12, 'partido_id,seleccion_id', `'${PARTIDO}','sub12'`), /row-level security/);       // analista sin permiso
-  await assert.rejects(crear(U.s12, 'partido_id,seleccion_id', `'60000000-0000-0000-0000-0000000000a2','sub12'`), /no pertenece/);   // partido de otra selección
-  const r = await crear(U.s12, 'partido_id,seleccion_id,secciones,opciones_mdj,abp_ids', `'${PARTIDO}','sub12',$1::jsonb,'{${OP}}','{70000000-0000-0000-0000-0000000000a1}'`, [SEC]);
+  await assert.rejects(crear(U.ana12, 'partido_id,seleccion_id', `'${PARTIDO}','u17'`), /row-level security/);       // analista sin permiso
+  await assert.rejects(crear(U.s12, 'partido_id,seleccion_id', `'60000000-0000-0000-0000-0000000000a2','u17'`), /no pertenece/);   // partido de otra selección
+  const r = await crear(U.s12, 'partido_id,seleccion_id,secciones,opciones_mdj,abp_ids', `'${PARTIDO}','u17',$1::jsonb,'{${OP}}','{70000000-0000-0000-0000-0000000000a1}'`, [SEC]);
   const id = r.rows[0].id;
-  await assert.rejects(crear(U.s12, 'partido_id,seleccion_id', `'${PARTIDO}','sub12'`));                               // un plan por partido
+  await assert.rejects(crear(U.s12, 'partido_id,seleccion_id', `'${PARTIDO}','u17'`));                               // un plan por partido
   const upd = (u, sql, p = []) => como(db, u, d => d.query(sql, p));
   await assert.rejects(upd(U.s12, `update plan_partido set secciones='{"inventada":"x"}' where id='${id}'`), /sección no válida/);
   await assert.rejects(upd(U.s12, `update plan_partido set secciones=$1::jsonb where id='${id}'`, [JSON.stringify({ ataque: 'x'.repeat(1501) })]), /1500/);
@@ -225,9 +225,9 @@ test('plan de partido: plantilla de secciones, ABP solo aprobadas, opciones del 
 test('copia y restauración incluyen el catálogo, las decisiones y los planes de partido', async () => {
   const origen = await nuevaBD();
   await origen.exec(readFileSync(join(SQL_DIR, '12_semilla_catalogo_mdj.sql'), 'utf8'));
-  await origen.exec(`insert into partido (id,seleccion_id,temporada_id,fecha) values ('${PARTIDO}','sub12','2026-27','2026-12-05');
-    insert into mdj_seleccion (seleccion_id,temporada_id,opcion_id,decision,nota,decidido_por) select 'sub12','2026-27',id,'adoptada','nota','${U.s12}' from mdj_opcion where codigo='G2.OF.PARED';
-    insert into plan_partido (partido_id,seleccion_id,secciones,estado,autor_id,cerrado_en) values ('${PARTIDO}','sub12','{"contexto":"Plan de prueba"}','cerrado','${U.s12}',now())`);
+  await origen.exec(`insert into partido (id,seleccion_id,temporada_id,fecha) values ('${PARTIDO}','u17','2026-27','2026-12-05');
+    insert into mdj_seleccion (seleccion_id,temporada_id,opcion_id,decision,nota,decidido_por) select 'u17','2026-27',id,'adoptada','nota','${U.s12}' from mdj_opcion where codigo='G2.OF.PARED';
+    insert into plan_partido (partido_id,seleccion_id,secciones,estado,autor_id,cerrado_en) values ('${PARTIDO}','u17','{"contexto":"Plan de prueba"}','cerrado','${U.s12}',now())`);
   const r = await probarRestauracion(origen, { clave: 'clave-de-prueba-muy-larga-0123456789' });
   assert.equal(r.correcta, true, r.motivo + ' ' + r.diferencias.join(','));
 });

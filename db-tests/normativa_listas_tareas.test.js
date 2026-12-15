@@ -12,7 +12,7 @@ const res = (r) => Object.fromEntries(r.rows.map(x => [x.regla, x]));
 
 const PARAMS = {
   preinscritos: 20, lista_definitiva: [12, 14],
-  cupo_club: { sub10: 3, sub12: 3, sub14: 3, sub16: { primera: 3, otros: 4 } },
+  cupo_club: { u15: 3, u17: 3, u18: 3, u19: { primera: 3, otros: 4 } },
   titulacion_minima: ['nivel_basico', 'nivel_1', 'nacional_b', 'grado_medio'],
 };
 
@@ -21,15 +21,15 @@ before(async () => {
   await db.exec(`
     insert into normativa_temporada (id,temporada_id,ambito,documento,estado,parametros,verificado_en)
       values ('${NORMA}','2026-27','cesa_fs','Circular 46 RFEF (2025/26) — prueba','vigente','${JSON.stringify(PARAMS)}','2026-11-01');
-    insert into seleccion (id,nombre,orden) values ('sub16x','Sub-16 (prueba)',9) on conflict do nothing;
+    insert into seleccion (id,nombre,orden) values ('u19x','U-19 (prueba)',9) on conflict do nothing;
     insert into lista_campeonato (id,seleccion_id,temporada_id,normativa_id,tipo) values
-      ('${L12}','sub12','2026-27','${NORMA}','preinscripcion'),('${L16}','sub16','2026-27','${NORMA}','preinscripcion');
-    insert into miembro values ('${U.s12}','sub16','seleccionador','{}') on conflict do nothing;
-    -- 20 jugadores sintéticos para la lista Sub-12: 5 del 'Club A' (excede cupo 3), resto de clubes distintos
+      ('${L12}','u17','2026-27','${NORMA}','preinscripcion'),('${L16}','u19','2026-27','${NORMA}','preinscripcion');
+    insert into miembro values ('${U.s12}','u19','seleccionador','{}') on conflict do nothing;
+    -- 20 jugadores sintéticos para la lista U-17: 5 del 'Club A' (excede cupo 3), resto de clubes distintos
     insert into jugador (id,nombre,apellidos,nacimiento,porta)
       select ('50000000-0000-0000-0000-' || lpad(g::text,12,'0'))::uuid, 'J'||g, 'Demo', '2015-01-01', false from generate_series(1,20) g;
     insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado)
-      select id,'sub12','2026-27','convocable' from jugador where apellidos='Demo';
+      select id,'u17','2026-27','convocable' from jugador where apellidos='Demo';
     insert into lista_jugador (lista_id,jugador_id,club)
       select '${L12}', id, case when nombre in ('J1','J2','J3','J4','J5') then 'Club A' else 'Club '||nombre end from jugador where apellidos='Demo';
   `);
@@ -83,8 +83,8 @@ test('validador: el primer portero de cada club no cuenta, el segundo sí; filia
       ('60000000-0000-0000-0000-000000000001','C1','P','2015-01-01',false),('60000000-0000-0000-0000-000000000002','C2','P','2015-01-01',false),
       ('60000000-0000-0000-0000-000000000003','C3','P','2015-01-01',false),('60000000-0000-0000-0000-000000000004','G1','P','2015-01-01',true),
       ('60000000-0000-0000-0000-000000000005','G2','P','2015-01-01',true);
-    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'sub12','2026-27','convocable' from jugador where apellidos='P';
-    insert into lista_campeonato (id,seleccion_id,temporada_id,normativa_id,tipo) values ('40000000-0000-0000-0000-0000000000aa','sub12','2026-27','${NORMA}','definitiva');
+    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'u17','2026-27','convocable' from jugador where apellidos='P';
+    insert into lista_campeonato (id,seleccion_id,temporada_id,normativa_id,tipo) values ('40000000-0000-0000-0000-0000000000aa','u17','2026-27','${NORMA}','definitiva');
     insert into lista_jugador (lista_id,jugador_id,club) select '40000000-0000-0000-0000-0000000000aa', id, 'Club P' from jugador where apellidos='P' and nombre in ('C1','C2','C3','G1');`);
   const v = async () => res(await como(db, U.s12, d => d.query(`select * from validar_lista('40000000-0000-0000-0000-0000000000aa')`))).cupo_club;
   assert.equal((await v()).estado, 'ok');
@@ -96,10 +96,10 @@ test('validador: el primer portero de cada club no cuenta, el segundo sí; filia
   assert.equal((await v()).estado, 'error');      // 3 de campo + 2.º portero, aunque algunos vengan del filial
 });
 
-test('validador: Sub-16 distingue club de Primera (3) y otros (4); sin parámetro no inventa', async () => {
+test('validador: U-19 distingue club de Primera (3) y otros (4); sin parámetro no inventa', async () => {
   await db.exec(`
     insert into jugador (id,nombre,apellidos,nacimiento) select ('70000000-0000-0000-0000-' || lpad(g::text,12,'0'))::uuid,'S'||g,'D16','2011-01-01' from generate_series(1,4) g;
-    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'sub16','2026-27','convocable' from jugador where apellidos='D16';
+    insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) select id,'u19','2026-27','convocable' from jugador where apellidos='D16';
     insert into lista_jugador (lista_id,jugador_id,club,club_nivel) select '${L16}', id, 'Club Q', 'otros' from jugador where apellidos='D16';`);
   const v = async () => res(await como(db, U.s12, d => d.query(`select * from validar_lista('${L16}')`))).cupo_club;
   assert.equal((await v()).estado, 'ok');                       // 4 jugadores de un club «otros» (tope 4)
@@ -119,9 +119,9 @@ test('validador respeta permisos: otra selección no ve la lista', async () => {
 
 test('listas: solo con permiso de convocar y en su selección', async () => {
   const ins = (u, sel) => como(db, u, d => d.query(`insert into lista_campeonato (seleccion_id,temporada_id,tipo) values ('${sel}','2026-27','definitiva')`));
-  await ins(U.s12, 'sub12');
-  await rechaza(ins(U.ana12, 'sub12'));
-  await rechaza(ins(U.s12, 'sub14'));
+  await ins(U.s12, 'u17');
+  await rechaza(ins(U.ana12, 'u17'));
+  await rechaza(ins(U.s12, 'u18'));
 });
 
 test('perfil: cada cual fija su titulación pero no la ajena ni sus privilegios; datos reservados solo propios', async () => {
@@ -146,7 +146,7 @@ test('tareas: privadas por defecto, el autor decide quién las ve y solo él las
   const id = (await como(db, U.s12, d => d.query(`insert into tarea (nombre,objetivo,tipo,oposicion,errores_previstos,etapa_desde) values ('3c3+S ABP','Entender el ABP con 3c3+sacador','condicionado','activa','Racimo en el corte','iniciacion') returning id`))).rows[0].id;
   const ve = async (u) => (await como(db, u, d => d.query(`select id from tarea where id='${id}'`))).rows.length;
   assert.equal(await ve(U.s12), 1); assert.equal(await ve(U.ana12), 0); assert.equal(await ve(U.s14), 0); assert.equal(await ve(U.admin), 1);
-  await como(db, U.s12, d => d.query(`update tarea set visibilidad='selecciones', compartida_con='{sub14}' where id='${id}'`));
+  await como(db, U.s12, d => d.query(`update tarea set visibilidad='selecciones', compartida_con='{u18}' where id='${id}'`));
   assert.equal(await ve(U.s14), 1); assert.equal(await ve(U.ana12), 0);
   await como(db, U.s12, d => d.query(`update tarea set visibilidad='todas' where id='${id}'`));
   assert.equal(await ve(U.ana12), 1);
@@ -157,8 +157,8 @@ test('tareas: privadas por defecto, el autor decide quién las ve y solo él las
 });
 
 test('sesión ↔ tarea: se puede añadir a sesiones de la propia selección y no a otras', async () => {
-  const sid12 = (await db.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('sub12','demo','${U.s12}') returning id`)).rows[0].id;
-  const sid14 = (await db.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('sub14','demo','${U.s14}') returning id`)).rows[0].id;
+  const sid12 = (await db.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('u17','demo','${U.s12}') returning id`)).rows[0].id;
+  const sid14 = (await db.query(`insert into sesion (seleccion_id,objetivo_principal,autor_id) values ('u18','demo','${U.s14}') returning id`)).rows[0].id;
   const tid = (await db.query(`select id from tarea limit 1`)).rows[0].id;
   await como(db, U.s12, d => d.query(`insert into sesion_tarea values ('${sid12}','${tid}',1,10)`));
   await rechaza(como(db, U.s12, d => d.query(`insert into sesion_tarea values ('${sid14}','${tid}',1,10)`)));

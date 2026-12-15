@@ -1,4 +1,4 @@
--- FíoGal · dorsal de cada jugador por selección y temporada (v0.24). Probado en local (PGlite); NO en Supabase real.
+-- RedSala · dorsal de cada jugador por selección y temporada (v0.24). Probado en local (PGlite); NO en Supabase real.
 -- Sirve para vincular las estadísticas de un informe de partido (que identifica a los jugadores solo por su DORSAL) con el expediente del jugador.
 -- El informe no se guarda aquí: solo la correspondencia dorsal ↔ jugador. Un dorsal no puede estar en uso por dos jugadores de la misma selección y temporada.
 -- Lo asigna quien tiene permiso `jugadores:editar` en esa selección (o administración); lo ve quien pertenece a la selección, coordinación y administración.

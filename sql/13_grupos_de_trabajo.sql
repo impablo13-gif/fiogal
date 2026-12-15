@@ -1,4 +1,4 @@
--- FíoGal · grupos de trabajo (v0.13). Probado en local (PGlite); NO en Supabase real.
+-- RedSala · grupos de trabajo (v0.13). Probado en local (PGlite); NO en Supabase real.
 -- El ABP y el Modelo de Juego los deciden los GRUPOS DE TRABAJO: sus miembros proponen, crean y registran la decisión (con la referencia al acta).
 -- Administración solo gestiona quién forma cada grupo (queda en la auditoría); no decide el contenido. Un grupo vacío no puede decidir nada.
 -- Los miembros de un grupo pueden ser personas que no estén en ninguna selección (expertos).

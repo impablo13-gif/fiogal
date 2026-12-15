@@ -8,7 +8,7 @@ const nuevaConEval = async () => {
   const db = await nuevaBD();
   await como(db, U.s12, d => d.query(
     `insert into evaluacion (id,jugador_id,seleccion_id,temporada_id,contexto,dimension,nivel,observacion,aspectos_mejora)
-     values ('20000000-0000-0000-0000-0000000000e1','${P.j12}','sub12','2026-27','tarea','pase',3,'texto con datos personales','mejorar zurda')`));
+     values ('20000000-0000-0000-0000-0000000000e1','${P.j12}','u17','2026-27','tarea','pase',3,'texto con datos personales','mejorar zurda')`));
   await db.exec(`update jugador set club_actual='Club Demo', localidad='Localidad Demo', perfil_juego='texto libre' where id='${P.j12}'`);
   return db;
 };

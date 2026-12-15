@@ -1,4 +1,4 @@
--- FíoGal · plan de partido y scouting ampliados (v0.17). Probado en local (PGlite); NO en Supabase real.
+-- RedSala · plan de partido y scouting ampliados (v0.17). Probado en local (PGlite); NO en Supabase real.
 -- Scouting: la ficha del rival se estructura por momentos del juego (siempre información COLECTIVA; sin nombres, dorsales ni salud).
 -- Plan de partido: cinco secciones más (lista previa, individualidades, banquillo, plan B y guion de descanso).
 -- Individualidades: decisión del usuario (03-11-2026). Se describen por función (pívot, cierre, ala…) o por dorsal, NUNCA con nombre ni datos de salud; los menores rivales no se identifican fuera del partido.
@@ -20,7 +20,7 @@ create or replace function scouting_reglas() returns trigger language plpgsql as
 declare t text := concat_ws(' ', new.abp_observadas, new.fortalezas, new.debilidades, new.salida_presion, new.ataque_posicional, new.transicion_ofensiva,
                             new.transicion_defensiva, new.abp_defensivas, new.portero_jugador_uso, new.ritmo_y_gestion, new.recomendaciones, new.individualidades);
 begin
-  if texto_sensible(t) then raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+  if texto_sensible(t) then raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   if texto_con_dorsal(new.abp_observadas) or texto_con_dorsal(new.fortalezas) or texto_con_dorsal(new.debilidades) or texto_con_dorsal(new.salida_presion)
      or texto_con_dorsal(new.ataque_posicional) or texto_con_dorsal(new.transicion_ofensiva) or texto_con_dorsal(new.transicion_defensiva) or texto_con_dorsal(new.abp_defensivas)
      or texto_con_dorsal(new.portero_jugador_uso) or texto_con_dorsal(new.ritmo_y_gestion) or texto_con_dorsal(new.recomendaciones) then

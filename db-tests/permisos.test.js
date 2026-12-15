@@ -15,14 +15,14 @@ test('esquema carga y el usuario anónimo no ve nada', async () => {
   }
 });
 
-test('seleccionador Sub-12 ve a sus jugadores y no a los exclusivos de Sub-14', async () => {
+test('seleccionador U-17 ve a sus jugadores y no a los exclusivos de U-18', async () => {
   const r = await como(db, U.s12, d => d.query('select id from jugador'));
   assert.ok(ids(r).includes(P.j12));
-  assert.ok(ids(r).includes(P.jmov));        // tuvo pertenencia a Sub-12
+  assert.ok(ids(r).includes(P.jmov));        // tuvo pertenencia a U-17
   assert.ok(!ids(r).includes(P.j14));
 });
 
-test('Sub-14 ve al jugador que subió desde Sub-12 (mismo id) y no a los de Sub-12', async () => {
+test('U-18 ve al jugador que subió desde U-17 (mismo id) y no a los de U-17', async () => {
   const r = await como(db, U.s14, d => d.query('select id from jugador'));
   assert.ok(ids(r).includes(P.jmov));
   assert.ok(ids(r).includes(P.j14));
@@ -41,7 +41,7 @@ test('usuario desactivado no ve nada de su selección', async () => {
   assert.equal(r.rows.length, 0);
 });
 
-test('evaluaciones heredadas: Sub-14 solo ve las compartidas con Sub-14', async () => {
+test('evaluaciones heredadas: U-18 solo ve las compartidas con U-18', async () => {
   const r = await como(db, U.s14, d => d.query(`select id from leer_evaluaciones('${P.jmov}')`));
   assert.deepEqual(ids(r), ['20000000-0000-0000-0000-000000000002']);
 });
@@ -67,17 +67,17 @@ test('no se puede firmar una evaluación como otro evaluador ni sin permiso', as
   const ins = (uid, ev, sel) => como(db, uid, d => d.query(
     `insert into evaluacion (jugador_id,seleccion_id,temporada_id,evaluador_id,contexto,dimension,nivel)
      values ('${P.j12}','${sel}','2026-27','${ev}','tarea','pase',2)`));
-  await rechaza(ins(U.s12, U.s14, 'sub12'));    // suplantar autoría
-  await rechaza(ins(U.ana12, U.ana12, 'sub12')); // analista sin permiso 'evaluar'
-  await rechaza(ins(U.s12, U.s12, 'sub14'));    // seleccionador en otra selección
-  await ins(U.s12, U.s12, 'sub12');             // caso legítimo
+  await rechaza(ins(U.s12, U.s14, 'u17'));    // suplantar autoría
+  await rechaza(ins(U.ana12, U.ana12, 'u17')); // analista sin permiso 'evaluar'
+  await rechaza(ins(U.s12, U.s12, 'u18'));    // seleccionador en otra selección
+  await ins(U.s12, U.s12, 'u17');             // caso legítimo
 });
 
 test('convocatorias: solo con permiso y en su selección', async () => {
   const ins = (u, sel) => como(db, u, d => d.query(`insert into convocatoria (seleccion_id) values ('${sel}')`));
-  await ins(U.s12, 'sub12');
-  await rechaza(ins(U.ana12, 'sub12'));
-  await rechaza(ins(U.s12, 'sub14'));
+  await ins(U.s12, 'u17');
+  await rechaza(ins(U.ana12, 'u17'));
+  await rechaza(ins(U.s12, 'u18'));
 });
 
 test('auditoría: solo admin lee y nadie escribe directamente', async () => {
@@ -89,8 +89,8 @@ test('auditoría: solo admin lee y nadie escribe directamente', async () => {
 test('no hay escalada de privilegios: nadie se hace admin ni se añade a otra selección', async () => {
   await rechaza(como(db, U.s12, d => d.query(`update perfil set es_admin = true where id = '${U.s12}'`)));
   await rechaza(como(db, U.s12, d => d.query(`select admin_actualizar_perfil('${U.s12}', true, true, true)`)));
-  await rechaza(como(db, U.s12, d => d.query(`insert into miembro values ('${U.s12}','sub14','seleccionador','{}')`)));
-  const m = await como(db, U.s12, d => d.query(`update miembro set seleccion_id='sub14' where usuario_id='${U.s12}'`));
+  await rechaza(como(db, U.s12, d => d.query(`insert into miembro values ('${U.s12}','u18','seleccionador','{}')`)));
+  const m = await como(db, U.s12, d => d.query(`update miembro set seleccion_id='u18' where usuario_id='${U.s12}'`));
   assert.equal(m.affectedRows, 0);
   const p = (await db.query(`select es_admin from perfil where id='${U.s12}'`)).rows[0];
   assert.equal(p.es_admin, false);
@@ -115,7 +115,7 @@ test('administración cambia privilegios y queda registrado en auditoría', asyn
 
 test('historial de pertenencia: solo se puede cerrar (hasta), no reescribir', async () => {
   const id = (await db.query(`select id from pertenencia where jugador_id='${P.j12}'`)).rows[0].id;
-  await rechaza(como(db, U.s12, d => d.query(`update pertenencia set seleccion_id='sub14' where id='${id}'`)));
+  await rechaza(como(db, U.s12, d => d.query(`update pertenencia set seleccion_id='u18' where id='${id}'`)));
   await rechaza(como(db, U.s12, d => d.query(`update pertenencia set estado='baja' where id='${id}'`)));
   const cierra = await como(db, U.s12, d => d.query(`update pertenencia set hasta = '2027-06-30' where id='${id}'`));
   assert.equal(cierra.affectedRows, 1);
@@ -128,8 +128,8 @@ test('alta de jugador: el creador lo ve y puede asignarlo a su selección, pero 
   await como(db, U.s12, async d => {
     const r = await d.query(`insert into jugador (nombre,apellidos,nacimiento) values ('Nuevo','Demo','2015-01-01') returning id`);
     const id = r.rows[0].id;
-    await d.query(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${id}','sub12','2026-27','observado')`);
-    await rechaza(d.query(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${id}','sub14','2026-27','observado')`));
+    await d.query(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${id}','u17','2026-27','observado')`);
+    await rechaza(d.query(`insert into pertenencia (jugador_id,seleccion_id,temporada_id,estado) values ('${id}','u18','2026-27','observado')`));
   });
   const visto = await como(db, U.s14, d => d.query(`select 1 from listar_jugadores() where nombre='Nuevo'`));
   assert.equal(visto.rows.length, 0);
@@ -140,14 +140,14 @@ test('edición de datos del jugador: solo con pertenencia vigente y permiso', as
   assert.equal(ok.affectedRows, 1);
   const no = await como(db, U.s12, d => d.query(`update jugador set club_actual='x' where id='${P.j14}'`));
   assert.equal(no.affectedRows, 0);
-  // jmov ya no está vigente en Sub-12 (hasta rellenado) → su antiguo seleccionador no lo edita
+  // jmov ya no está vigente en U-17 (hasta rellenado) → su antiguo seleccionador no lo edita
   const ant = await como(db, U.s12, d => d.query(`update jugador set club_actual='x' where id='${P.jmov}'`));
   assert.equal(ant.affectedRows, 0);
 });
 
-test('pertenencia: Sub-14 ve la trayectoria completa del jugador que subió (antecedentes)', async () => {
+test('pertenencia: U-18 ve la trayectoria completa del jugador que subió (antecedentes)', async () => {
   const r = await como(db, U.s14, d => d.query(`select seleccion_id from pertenencia where jugador_id='${P.jmov}' order by desde`));
-  assert.deepEqual(r.rows.map(x => x.seleccion_id), ['sub12', 'sub14']);
+  assert.deepEqual(r.rows.map(x => x.seleccion_id), ['u17', 'u18']);
 });
 
 test('metodología: solo el grupo de trabajo propone; ni selección ni administración crean contenido común', async () => {
@@ -159,8 +159,8 @@ test('metodología: solo el grupo de trabajo propone; ni selección ni administr
 
 
 test('estado de competición confirmado exige fuente', async () => {
-  await rechaza(db.query(`insert into seleccion_temporada values ('sub12','2026-27','confirmado',null)`));
-  await db.query(`insert into seleccion_temporada values ('sub10','2026-27','sin_campeonato','Fuente de prueba')`);
+  await rechaza(db.query(`insert into seleccion_temporada values ('u17','2026-27','confirmado',null)`));
+  await db.query(`insert into seleccion_temporada values ('u15','2026-27','sin_campeonato','Fuente de prueba')`);
 });
 
 test('metodología y calendario: lectura para autenticados, escritura solo con permiso', async () => {

@@ -1,4 +1,4 @@
--- FíoGal · comprobaciones tras aplicar las migraciones en Supabase. Solo lectura. El resultado NO contiene secretos: se puede compartir.
+-- RedSala · comprobaciones tras aplicar las migraciones en Supabase. Solo lectura. El resultado NO contiene secretos: se puede compartir.
 -- Cada bloque indica lo ESPERADO. Cualquier fila en un bloque que debe estar vacío es un problema.
 
 -- 1. Tablas de public sin RLS (ESPERADO: ninguna)

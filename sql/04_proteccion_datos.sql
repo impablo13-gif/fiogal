@@ -1,4 +1,4 @@
--- FíoGal · protección de datos (v0.4). Probado en local (PGlite). NO ejecutado en Supabase real.
+-- RedSala · protección de datos (v0.4). Probado en local (PGlite). NO ejecutado en Supabase real.
 -- No es asesoramiento jurídico: implementa mecanismos técnicos; plazos, bases jurídicas y alcance los decide el responsable (ver 01_Proteccion_de_datos_checklist.md).
 
 -- ============ 1. Catálogo de permisos (código versionado, no datos) ============

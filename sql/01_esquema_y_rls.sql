@@ -6,9 +6,9 @@
 -- ============ Catálogos ============
 create table temporada (id text primary key, nombre text not null, actual boolean default false);  -- '2026-27'
 create table seleccion (
-  id text primary key,                       -- 'sub10'..'sub19'
+  id text primary key,                       -- 'u15'..'u21'
   nombre text not null, orden int not null,
-  rama text not null default 'masculina' check (rama in ('masculina','femenina'))   -- el id es libre (p. ej. 'sub14', 'sub14f'); la rama separa los permisos
+  rama text not null default 'masculina' check (rama in ('masculina','femenina'))   -- el id es libre (p. ej. 'u18', 'u18f'); la rama separa los permisos
 );
 create table seleccion_temporada (
   seleccion_id text references seleccion, temporada_id text references temporada,

@@ -1,4 +1,4 @@
--- FíoGal · registro de lecturas, documentos legales, consentimientos y compromiso del personal (v0.5)
+-- RedSala · registro de lecturas, documentos legales, consentimientos y compromiso del personal (v0.5)
 -- Probado en local (PGlite). NO ejecutado en Supabase real. No es asesoramiento jurídico: la entidad decide qué documentos
 -- publica y con qué base jurídica; esto solo da los mecanismos técnicos (constancia, bloqueos, trazabilidad).
 

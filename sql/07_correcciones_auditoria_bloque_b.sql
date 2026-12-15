@@ -1,4 +1,4 @@
--- FíoGal · correcciones de la auditoría (bloque B) · v0.7
+-- RedSala · correcciones de la auditoría (bloque B) · v0.7
 -- Ver auditoria/01_Informe_Auditoria_Privacidad_y_Menores_v1.md §3. Probado en local (PGlite); NO en Supabase real.
 
 -- ============ H-04 · Los privilegios (admin, coordinación, auditor) no son visibles para los compañeros ============
@@ -165,21 +165,21 @@ alter table sesion add constraint sesion_longitud check (length(plan::text) <= 2
 create function eval_sin_salud() returns trigger language plpgsql as $$
 begin
   if texto_sensible(new.observacion) or texto_sensible(new.aspectos_mejora) or texto_sensible(new.proximo_objetivo) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos';
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos';
   end if;
   return new;
 end $$;
 create function nota_sin_salud() returns trigger language plpgsql as $$
 begin
   if texto_sensible(new.nota) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos';
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos';
   end if;
   return new;
 end $$;
 create function sesion_sin_salud() returns trigger language plpgsql as $$
 begin
   if texto_sensible(new.plan::text) or texto_sensible(new.registro_posterior::text) then
-    raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos';
+    raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos';
   end if;
   return new;
 end $$;

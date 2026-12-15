@@ -1,4 +1,4 @@
--- FíoGal · base de datos de jugadores: seguimiento (v0.19). Probado en local (PGlite); NO en Supabase real.
+-- RedSala · base de datos de jugadores: seguimiento (v0.19). Probado en local (PGlite); NO en Supabase real.
 -- Dos cosas distintas:
 --  1) ESTADO de seguimiento federativo (detectado … histórico): historial append-only por jugador, selección y temporada. Lo ve la selección que lo registra
 --     (y coordinación/administración); no se edita ni se borra: un cambio es una fila nueva. La nota es opcional, breve y sin datos de salud.
@@ -28,7 +28,7 @@ create table seguimiento_personal (
 -- Reglas: sin salud; solo sobre un jugador con pertenencia vigente en esa selección (no se "adopta" a jugadores de otras selecciones).
 create function seguimiento_reglas() returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if texto_sensible(new.nota) then raise exception 'el texto parece contener datos de salud o similares: FíoGal no los almacena. Reformúlalo sin ellos'; end if;
+  if texto_sensible(new.nota) then raise exception 'el texto parece contener datos de salud o similares: RedSala no los almacena. Reformúlalo sin ellos'; end if;
   if not exists (select 1 from pertenencia p where p.jugador_id = new.jugador_id and p.seleccion_id = new.seleccion_id and p.hasta is null) then
     raise exception 'el jugador no tiene pertenencia vigente en esa selección';
   end if;

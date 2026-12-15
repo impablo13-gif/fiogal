@@ -95,7 +95,7 @@ test('vídeo/imagen de un menor: solo con consentimiento de imagen vigente; la r
   const db = await nuevaBD();
   await db.exec(`insert into dominio_permitido (dominio) values ('ejemplo.invalid')`);
   const ev = (url) => como(db, U.s12, d => d.query(
-    `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j12}','sub12','2026-27','partido','pase',${url ? `'${url}'` : 'null'})`));
+    `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j12}','u17','2026-27','partido','pase',${url ? `'${url}'` : 'null'})`));
   await ev(null);                                                                                    // sin vídeo: siempre permitido
   await assert.rejects(ev('https://ejemplo.invalid/v1'), /consentimiento de imagen/);
 
@@ -108,7 +108,7 @@ test('vídeo/imagen de un menor: solo con consentimiento de imagen vigente; la r
   await ev('https://ejemplo.invalid/v3');                                                            // ya vale
   // otro jugador sin consentimiento sigue bloqueado
   await assert.rejects(como(db, U.s14, d2 => d2.query(
-    `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j14}','sub14','2026-27','partido','pase','https://ejemplo.invalid/v4')`)), /consentimiento de imagen/);
+    `insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j14}','u18','2026-27','partido','pase','https://ejemplo.invalid/v4')`)), /consentimiento de imagen/);
 
   const cid = (await uno(db, `select id from consentimiento where jugador_id='${P.j12}'`)).id;
   await como(db, U.s12, d2 => d2.query(`select revocar_consentimiento('${cid}')`));
@@ -209,7 +209,7 @@ test('copia y restauración incluyen documentos, consentimientos, aceptaciones, 
   await origen.exec(`insert into dominio_permitido (dominio) values ('ejemplo.invalid')`);
   const d = await docs(origen);
   await origen.query(`insert into consentimiento (jugador_id,documento_id,resultado,otorgante,verificado_por) values ('${P.j12}','${d.consentimiento_imagen}','otorgado','madre_padre_tutor','${U.admin}')`);
-  await como(origen, U.s12, x => x.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j12}','sub12','2026-27','partido','pase','https://ejemplo.invalid/v')`));
+  await como(origen, U.s12, x => x.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j12}','u17','2026-27','partido','pase','https://ejemplo.invalid/v')`));
   await como(origen, U.s12, x => x.query(`select aceptar_documento('${d.compromiso_personal}')`));
   await como(origen, U.admin, x => x.query(`select admin_fijar_configuracion('responsable_tratamiento','Entidad de prueba')`));
   await como(origen, U.s12, x => x.query(`select * from leer_evaluaciones('${P.jmov}')`));
@@ -222,7 +222,7 @@ test('copia y restauración incluyen documentos, consentimientos, aceptaciones, 
   const otra = await exportar(destino);
   for (const t of Object.keys(copia.manifiesto)) assert.deepEqual(otra.manifiesto[t], copia.manifiesto[t], `difiere ${t}`);
   // el trigger de consentimiento sigue activo tras restaurar, y el registro sigue siendo escribible
-  await assert.rejects(como(destino, U.s14, x => x.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j14}','sub14','2026-27','partido','pase','https://ejemplo.invalid/w')`)), /consentimiento de imagen/);
+  await assert.rejects(como(destino, U.s14, x => x.query(`insert into evaluacion (jugador_id,seleccion_id,temporada_id,contexto,dimension,evidencia_url) values ('${P.j14}','u18','2026-27','partido','pase','https://ejemplo.invalid/w')`)), /consentimiento de imagen/);
   await como(destino, U.s12, x => x.query(`select registrar_acceso('${P.j12}')`));
   assert.equal(await n(destino, `select 1 from acceso`), copia.manifiesto.acceso.filas + 1);
 });

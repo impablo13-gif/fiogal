@@ -5,14 +5,15 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes, scryptSync }
 
 // Orden compatible con las claves foráneas.
 export const TABLAS = ['temporada', 'seleccion', 'seleccion_temporada', 'etapa', 'seleccion_etapa', 'normativa_temporada',
-  'perfil', 'perfil_privado', 'miembro', 'grupo_trabajo', 'jugador', 'pertenencia', 'seguimiento', 'seguimiento_personal', 'limite_edad', 'dorsal_jugador', 'documento_legal', 'consentimiento', 'aceptacion_documento', 'configuracion', 'dominio_permitido', 'evaluacion', 'observacion', 'contenido_metodologico', 'progresion',
-  'evento', 'convocatoria', 'convocado', 'convocado_nota', 'rival', 'partido', 'partido_jugador', 'scouting_rival', 'informe', 'abp_jugada', 'importacion_calendario', 'mdj_opcion', 'mdj_seleccion', 'plan_partido', 'sesion', 'sesion_contenido', 'asistencia', 'lista_campeonato', 'lista_jugador',
-  'tarea', 'tarea_contenido', 'sesion_tarea', 'recordatorio', 'cita_observacion', 'acuerdo', 'supresion', 'politica_conservacion', 'incidente_seguridad', 'revision_accesos', 'prueba_restauracion', 'formacion_personal', 'acceso', 'auditoria'];
+  'perfil', 'perfil_privado', 'miembro', 'grupo_trabajo', 'jugador', 'pertenencia', 'seguimiento', 'seguimiento_personal', 'limite_edad', 'dorsal_jugador', 'scouting_jugador', 'observacion_jugador', 'filtro_guardado', 'documento', 'informe_jugador', 'concepto', 'concepto_relacion', 'concepto_decision', 'convocatoria_cambio', 'concentracion', 'concentracion_actividad', 'concentracion_incidencia', 'concentracion_documento', 'campeonato', 'campeonato_fase', 'campeonato_clasificacion', 'campeonato_incidencia', 'campeonato_convocatoria', 'campeonato_documento', 'tarea_concepto', 'sesion_concepto', 'modelo_juego', 'modelo_elemento', 'modelo_elemento_tarea', 'tarea_recomendada', 'expectativa_etapa', 'formacion_recurso', 'formacion_visto', 'documento_legal', 'consentimiento', 'aceptacion_documento', 'configuracion', 'dominio_permitido', 'evaluacion', 'contenido_metodologico', 'progresion',
+  'evento', 'convocatoria', 'convocado', 'convocado_nota', 'rival', 'partido', 'partido_jugador', 'scouting_rival', 'informe', 'abp_jugada', 'importacion_calendario', 'mdj_opcion', 'mdj_seleccion', 'plan_partido', 'sesion', 'sesion_contenido', 'lista_campeonato', 'lista_jugador',
+  'tarea', 'tarea_contenido', 'sesion_tarea', 'supresion', 'politica_conservacion', 'incidente_seguridad', 'revision_accesos', 'prueba_restauracion', 'formacion_personal', 'acceso', 'auditoria',
+  'sesion_tarea_registro', 'sesion_concepto_real', 'minutos_previstos', 'partido_quinteto', 'portero_trabajo', 'clip_video', 'feedback_jugador', 'concentracion_elemento', 'agenda_observacion', 'acuerdo_staff', 'jugador_club_cambio', 'convocatoria_motivo', 'nota_privada', 'traspaso', 'traspaso_item', 'uso_diario', 'fuente_federativa', 'organizacion_config', 'preferencia_usuario', 'sugerencia_estado', 'ia_config', 'ia_operacion', 'campo_personalizado', 'valor_campo_jugador', 'zona_anatomica', 'autorizacion_salud', 'lesion', 'lesion_seguimiento', 'microciclo', 'microciclo_dia', 'rpe_config', 'rpe_registro', 'sesion_asistencia', 'traslado_partido', 'decision_revision', 'observacion_ronda', 'observacion_ciega'];
 
-const TRIGGERS = [['perfil', 'aud_perfil'], ['miembro', 'aud_miembro'], ['evaluacion', 'eval_consentimiento_imagen'], ['evaluacion', 'eval_url_dominio'], ['evaluacion', 'eval_correccion'], ['evaluacion', 'eval_texto_sensible'], ['observacion', 'observacion_reglas_t'],
-  ['convocado_nota', 'nota_texto_sensible'], ['sesion', 'sesion_texto_sensible'], ['sesion', 'sesion_regla_compartida'], ['sesion', 'sesion_objetivo_sensible'], ['recordatorio', 'recordatorio_texto_sensible'], ['evento', 'evento_texto_sensible'], ['convocatoria', 'convocatoria_borrador'], ['convocado', 'convocado_reglas_t'],
+const TRIGGERS = [['perfil', 'aud_perfil'], ['miembro', 'aud_miembro'], ['evaluacion', 'eval_consentimiento_imagen'], ['evaluacion', 'eval_url_dominio'], ['evaluacion', 'eval_correccion'], ['evaluacion', 'eval_texto_sensible'],
+  ['convocado_nota', 'nota_texto_sensible'], ['sesion', 'sesion_texto_sensible'], ['sesion', 'sesion_regla_compartida'],
   ['partido', 'partido_texto_sensible'], ['scouting_rival', 'scouting_texto_sensible'], ['informe', 'informe_texto_sensible'], ['abp_jugada', 'abp_texto_sensible'],
-  ['mdj_opcion', 'mdj_opcion_texto'], ['mdj_seleccion', 'mdj_seleccion_texto'], ['plan_partido', 'plan_partido_reglas']];   // evaluacion: el consentimiento ya se comprobó al crear el dato
+  ['mdj_opcion', 'mdj_opcion_texto'], ['mdj_seleccion', 'mdj_seleccion_texto'], ['plan_partido', 'plan_partido_reglas'], ['fuente_federativa', 'aud_fuente_federativa'], ['fuente_federativa', 'fuente_federativa_reglas_t'], ['organizacion_config', 'aud_organizacion_config'], ['ia_config', 'aud_ia_config'], ['campo_personalizado', 'aud_campo_personalizado']];   // evaluacion: el consentimiento ya se comprobó al crear el dato
 
 // USO INTERNO (y pruebas): devuelve la copia en claro, en memoria. NUNCA escribirla en disco: para eso, guardarCopia() (cifrada).
 export async function exportar(db) {
@@ -52,7 +53,8 @@ export async function restaurar(db, copia, { supresiones = [] } = {}) {
     for (const [t, trg] of TRIGGERS) await tx.exec(`alter table ${t} disable trigger ${trg}`);  // no duplicar la auditoría restaurada
     for (const t of TABLAS) {
       if (!copia.datos[t].length) continue;
-      await tx.query(`insert into ${t} select * from jsonb_populate_recordset(null::${t}, $1::jsonb)`, [JSON.stringify(copia.datos[t])]);
+      // zona_anatomica es un catálogo que ya crea la migración 43: no se duplica al restaurar
+      await tx.query(`insert into ${t} select * from jsonb_populate_recordset(null::${t}, $1::jsonb)${t === 'zona_anatomica' ? ' on conflict do nothing' : ''}`, [JSON.stringify(copia.datos[t])]);
     }
     await tx.exec(`select setval(pg_get_serial_sequence('auditoria','id'), coalesce((select max(id) from auditoria), 1))`);
     await tx.exec(`select setval(pg_get_serial_sequence('acceso','id'), coalesce((select max(id) from acceso), 1))`);
@@ -82,8 +84,8 @@ export function descifrarCopia(sobre, clave) {
 
 // ---- Única vía para escribir copias en disco: siempre cifradas, con la clave en el entorno (nunca en el repositorio) ----
 export function claveDeEntorno(env = process.env) {
-  const c = env.FIOGAL_CLAVE_COPIA;
-  if (!c || c.length < 24) throw new Error('falta FIOGAL_CLAVE_COPIA (mínimo 24 caracteres): la clave nunca va en el repositorio');
+  const c = env.REDSALA_CLAVE_COPIA;
+  if (!c || c.length < 24) throw new Error('falta REDSALA_CLAVE_COPIA (mínimo 24 caracteres): la clave nunca va en el repositorio');
   return c;
 }
 export async function guardarCopia(db, ruta, clave = claveDeEntorno()) {
