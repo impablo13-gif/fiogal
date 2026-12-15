@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Sun, CalendarDays, PenLine, Users, ClipboardCheck, Timer, Trophy, Shield, Network, Presentation, Video, Menu } from 'lucide-react'
 import { USUARIOS, SELECCIONES, ESTADOS, listarJugadores, alternarSigo, reiniciarBD, copiaBD, restaurarBD, ANIO_REF, cargarLimites, fijarLimite } from './db.js'
 
 import Convocatorias from './Convocatorias.jsx'
@@ -20,15 +21,17 @@ import Acuerdos from './Acuerdos.jsx'
 import Accesos from './Accesos.jsx'
 
 const ETIQ = Object.fromEntries(ESTADOS)
-// Secciones agrupadas: en móvil los grupos van abajo (3 columnas) y las secciones del grupo abierto, arriba.
-const GRUPOS = [
-  ['Hoy', [['hoy', 'Hoy']]],
-  ['Anotar', [['anotar', 'Observación'], ['audio', 'Audio']]],
-  ['Jugadores', [['jugadores', 'Lista'], ['agenda', 'Observar'], ['puestos', 'Puestos']]],
-  ['Entreno', [['sesiones', 'Sesiones'], ['convocatorias', 'Convocatorias'], ['calendario', 'Calendario']]],
-  ['Partidos', [['partidos', 'Partidos'], ['rivales', 'Rivales']]],
-  ['Equipo', [['acuerdos', 'Acuerdos'], ['pendiente', 'Pendiente'], ['panel', 'Panel'], ['accesos', 'Accesos']]],
+// Menú lateral (como Nexo): [grupo, [[entrada, icono, secciones]]]; la primera sección es la de la entrada, las demás son pestañas.
+const NAV = [
+  ['Operaciones', [['Hoy', Sun, ['hoy']], ['Calendario', CalendarDays, ['calendario']], ['Anotar', PenLine, ['anotar', 'audio']]]],
+  ['Equipo', [['Jugadores', Users, ['jugadores', 'agenda', 'puestos']], ['Convocatorias', ClipboardCheck, ['convocatorias']]]],
+  ['Metodología', [['Sesiones', Timer, ['sesiones']]]],
+  ['Competición', [['Partidos', Trophy, ['partidos']], ['Rivales', Shield, ['rivales']]]],
+  ['Gestión', [['Cuerpo técnico', Network, ['acuerdos', 'pendiente', 'panel', 'accesos']]]],
 ]
+const NOMBRE = { hoy: 'Hoy', calendario: 'Calendario', anotar: 'Observación', audio: 'Audio', jugadores: 'Lista', agenda: 'Observar', puestos: 'Puestos', convocatorias: 'Convocatorias', sesiones: 'Sesiones', partidos: 'Partidos', rivales: 'Rivales', acuerdos: 'Acuerdos', pendiente: 'Pendiente', panel: 'Panel', accesos: 'Accesos' }
+const ENTRADAS = NAV.flatMap(([, e]) => e)
+const ABAJO = ['hoy', 'anotar', 'jugadores', 'sesiones'] // barra inferior del móvil; el resto, en «Más»
 // Límite de referencia de la selección (confirmado por el usuario o supuesto «año − N»): nacidos en ese año o después.
 const fueraDeEdad = (j, lim) => !!(j.seleccion && lim?.[j.seleccion] && Number(j.nacimiento.slice(0, 4)) < lim[j.seleccion].anio)
 const ORDEN_ESTADO = Object.fromEntries(ESTADOS.map(([id], i) => [id, i]))
@@ -61,6 +64,7 @@ export default function Gestion() {
   const [js, setJs] = useState(null)
   const [f, setF] = useState(VACIO)
   const [aviso, setAviso] = useState('')
+  const [menu, setMenu] = useState(false)
   const [orden, setOrden] = useState({ k: 'nombre', dir: 1 })
   const [lim, setLim] = useState({ mapa: {}, filas: [] })
   const [fl, setFl] = useState({ seleccion: 'sub14', competicion: '', anio: '', origen: 'confirmado', fuente: '' })
@@ -70,12 +74,13 @@ export default function Gestion() {
     try { setJs(await listarJugadores(uid)); setLim(await cargarLimites(uid)); setAviso('') } catch (e) { setJs([]); setAviso(mensaje(e)) }
   }, [uid])
   useEffect(() => { setJs(null); cargar() }, [cargar])
-  useEffect(() => { const oir = () => { setRuta(window.location.hash.slice(1) || 'hoy'); window.scrollTo(0, 0) }; window.addEventListener('hashchange', oir); return () => window.removeEventListener('hashchange', oir) }, [])
+  useEffect(() => { const oir = () => { setRuta(window.location.hash.slice(1) || 'hoy'); setMenu(false); window.scrollTo(0, 0) }; window.addEventListener('hashchange', oir); return () => window.removeEventListener('hashchange', oir) }, [])
   const ir = (r) => { window.location.hash = r }
   const setUid = (id) => { localStorage.setItem('fiogal-usuario', id); setUidEstado(id) }
   const [vista, param] = ruta.split('/')
-  const [grupo, delGrupo] = GRUPOS.find(([, h]) => h.some(([k]) => k === (vista === 'jugador' ? 'jugadores' : vista))) || GRUPOS[0]
-  const hijas = delGrupo.filter(([k]) => (k !== 'panel' || usuario.rol === 'Administración' || usuario.rol === 'Coordinación') && (k !== 'accesos' || usuario.rol === 'Administración'))
+  const seccion = vista === 'jugador' ? 'jugadores' : vista
+  const entrada = ENTRADAS.find(([, , ids]) => ids.includes(seccion)) || ENTRADAS[0]
+  const pestanas = entrada[2].filter((k) => (k !== 'panel' || usuario.rol === 'Administración' || usuario.rol === 'Coordinación') && (k !== 'accesos' || usuario.rol === 'Administración'))
 
   const uniq = (k) => [...new Set((js || []).map((j) => j[k]).filter(Boolean))].sort()
   const lista = useMemo(() => (js || []).filter((j) =>
@@ -126,27 +131,35 @@ export default function Gestion() {
   }
 
   return (
-    <>
-      <header className="hdr">
-        <div className="lema">FíoGal · Selecciones de fútbol sala<small>Base de datos de jugadores y seguimiento</small></div>
+    <div className="armazon">
+      <header className="barra-movil">
+        <span className="logo">FG</span><b>FíoGal</b>
       </header>
+      <aside className={'lateral' + (menu ? ' abierto' : '')} aria-label="Navegación principal">
+        <a className="marca" href="#hoy"><span className="logo">FG</span><span><b>FíoGal</b><small>Selecciones de fútbol sala</small></span></a>
+        <div className="menu">
+          {NAV.map(([g, es]) => <div key={g}>
+            <div className="grp">{g}</div>
+            {es.map(([n, Icono, ids]) => <a key={n} href={'#' + ids[0]} aria-current={entrada[0] === n ? 'page' : undefined}><Icono size={17} aria-hidden="true" />{n}</a>)}
+            {g === 'Metodología' && <><a href="./pizarras/"><Presentation size={17} aria-hidden="true" />Pizarras ↗</a><a href="./pizarras/atalaya.html"><Video size={17} aria-hidden="true" />Vídeo ↗</a></>}
+          </div>)}
+        </div>
+        <label className="pie-lateral">Entrar como <select value={uid} onChange={(e) => setUid(e.target.value)} aria-label="Usuario de prueba">{USUARIOS.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></label>
+      </aside>
+      {menu && <div className="velo" onClick={() => setMenu(false)} />}
+      <div className="columna">
+      {pestanas.length > 1 && <nav className="secciones" aria-label={'Secciones de ' + entrada[0]}>{pestanas.map((k) =>
+        <a key={k} href={'#' + k} aria-current={seccion === k ? 'page' : undefined}>{NOMBRE[k]}</a>)}</nav>}
       <main className="pagina">
         <details className="aviso aviso-rojo"><summary><b>Pruebas: datos inventados.</b> {usuario.nombre}</summary>
           <p>No introduzcas datos reales. La base de datos (el mismo esquema y los mismos permisos que <code>sql/</code>) vive solo en este navegador; no hay servidor ni inicio de sesión real: eliges con qué usuario de prueba entras.</p>
           <div className="barra">
-            <label>Entrar como <select value={uid} onChange={(e) => setUid(e.target.value)} aria-label="Usuario de prueba">{USUARIOS.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}</select></label>
             {usuario.rol === 'Administración' && <button onClick={copiaSeguridad}>Copia de seguridad de la base</button>}
             {usuario.rol === 'Administración' && <label>Restaurar una copia <input type="file" accept=".gz,application/gzip" onChange={restaurar} /></label>}
-            <a href="./pizarras/">Pizarras</a> <a href="./pizarras/atalaya.html">Análisis de vídeo</a>
             <button onClick={reiniciar} className="peligro">Reiniciar datos de prueba</button>
           </div>
         </details>
         {aviso && <div className="aviso" role="alert">{aviso}</div>}
-
-        <nav className="pestanas" aria-label="Secciones">{GRUPOS.map(([n, h]) =>
-          <a key={n} href={'#' + h[0][0]} aria-current={grupo === n ? 'page' : undefined}>{n}</a>)}</nav>
-        {hijas.length > 1 && <nav className="subpestanas" aria-label={'Secciones de ' + grupo}>{hijas.map(([k, n]) =>
-          <a key={k} href={'#' + k} aria-current={vista === k ? 'page' : undefined}>{n}</a>)}</nav>}
 
         {vista === 'anotar' && <Anotar key={uid} uid={uid} usuario={usuario} jugadores={js} inicial={param} mensaje={mensaje} />}
         {vista === 'jugador' && <Ficha key={uid + param} uid={uid} jugador={js?.find((j) => j.id === param)} cargando={!js} fuera={(j) => fueraDeEdad(j, lim.mapa)} mensaje={mensaje} alCambiar={cargar} />}
@@ -230,6 +243,11 @@ export default function Gestion() {
         </>)}
         <p className="pie">Las lecturas de listados y fichas quedan registradas por la base de datos. Persistencia: IndexedDB de este navegador (si se borran los datos del sitio, se pierden). Pendiente: conexión a un Supabase real (sin ella no se sincroniza entre dispositivos).</p>
       </main>
-    </>
+      </div>
+      <nav className="inferior" aria-label="Accesos rápidos">
+        {ABAJO.map((id) => { const [n, Icono] = ENTRADAS.find((e) => e[2][0] === id); return <a key={id} href={'#' + id} aria-current={entrada[0] === n ? 'page' : undefined}><Icono size={20} aria-hidden="true" />{n}</a> })}
+        <button onClick={() => setMenu(!menu)} aria-expanded={menu}><Menu size={20} aria-hidden="true" />Más</button>
+      </nav>
+    </div>
   )
 }

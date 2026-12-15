@@ -1,5 +1,5 @@
 // FíoGal gestión: copia en caché de la aplicación para abrirla sin cobertura. La red manda; la caché solo responde si falla.
-const CACHE = 'fiogal-gestion-4'
+const CACHE = 'fiogal-gestion-5'
 const propio = (u) => new URL(u, self.location).origin === self.location.origin
 // La página se guarda sin parámetros: así siempre queda una sola copia, la última.
 const clave = (req) => (req.mode === 'navigate' ? new URL(req.url).pathname : req)
